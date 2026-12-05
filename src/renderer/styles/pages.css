@@ -2044,7 +2044,7 @@
 
 .tab {
   border-radius: 8px;
-  transition: color 0.2s ease, background 0.2s ease;
+  transition: color 0.22s ease, background 0.22s ease, transform 0.22s var(--ease);
 }
 
 .tab:hover {
@@ -2053,6 +2053,18 @@
 
 .tab.active {
   background: rgba(255, 255, 255, 0.035);
+}
+
+.btn > * {
+  position: relative;
+  z-index: 1;
+}
+
+.plan-pill > *,
+.win-btn > *,
+.seg button > * {
+  position: relative;
+  z-index: 1;
 }
 
 .switch {

@@ -187,6 +187,7 @@
 }
 
 .tabs {
+  position: relative;
   display: flex;
   align-items: stretch;
   gap: 3px;
@@ -208,7 +209,40 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  transition: color 0.2s ease;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: color 0.22s ease, transform 0.22s var(--ease), background 0.22s ease;
+}
+
+.tab > * {
+  position: relative;
+  z-index: 1;
+}
+
+.tab::before {
+  content: "";
+  position: absolute;
+  inset: 7px 3px;
+  z-index: 0;
+  border-radius: 7px;
+  background: radial-gradient(120% 120% at 50% 100%, rgba(255, 255, 255, 0.09), transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.94) translateY(2px);
+  transition: opacity 0.25s ease, transform 0.3s var(--ease);
+}
+
+.tab:hover::before {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.tab:active {
+  transform: scale(0.97);
+}
+
+.tab:active .ico {
+  transform: scale(0.9);
 }
 
 .tab .ico {
@@ -233,30 +267,32 @@
 
 .tab.active .ico {
   opacity: 1;
+  transform: translateY(-1px) scale(1.04);
 }
 
-.tab.active::after {
-  content: "";
+.tab-glider {
   position: absolute;
-  left: 13px;
-  right: 13px;
+  left: 0;
   bottom: -1px;
+  z-index: 2;
+  width: var(--tab-w, 0px);
   height: 2px;
   border-radius: 2px;
   background: var(--white);
-  transform-origin: left center;
-  animation: nyx-tab-in 0.35s var(--ease) both;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(var(--tab-x, 0px), 0, 0);
+  transition: transform 0.5s var(--ease), width 0.5s var(--ease), opacity 0.25s ease;
+  will-change: transform, width;
 }
 
-@keyframes nyx-tab-in {
-  from {
-    transform: scaleX(0.2);
-    opacity: 0;
-  }
-  to {
-    transform: scaleX(1);
-    opacity: 1;
-  }
+.tab-glider.is-ready {
+  opacity: 1;
+}
+
+.tab-glider.no-anim {
+  transition: none;
 }
 
 .topbar-right {
@@ -295,6 +331,8 @@
 }
 
 .plan-pill {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--white);
   background: var(--white);
   color: var(--black);
@@ -326,6 +364,8 @@
 }
 
 .win-btn {
+  position: relative;
+  overflow: hidden;
   width: 36px;
   height: 30px;
   display: grid;

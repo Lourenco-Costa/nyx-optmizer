@@ -33,6 +33,8 @@
   };
 
   let cleanup = null;
+  let navMounted = false;
+  let tabGliderFrame = 0;
 
   /* ------------------------------------------------------------------ */
   /* Utilitarios expostos as paginas                                    */
@@ -41,6 +43,7 @@
   OTZ.ui.busy = function busy(button, active, label) {
     if (!button) return;
     if (active) {
+      button.querySelector('.nyx-ripple')?.remove();
       button.dataset.restore = button.innerHTML;
       button.disabled = true;
       button.innerHTML = `${icon('refresh', 'ico spin')} ${esc(label || 'A processar…')}`;
@@ -73,22 +76,60 @@
   /* Navegacao                                                          */
   /* ------------------------------------------------------------------ */
 
-  function renderNav() {
-    el.tabs.innerHTML = NAV.map((item) => {
-      const active = state.page === item.id;
-      return `<button class="tab ${active ? 'active' : ''}" type="button" role="tab"
-        aria-selected="${active}" data-nav="${item.id}">
-        ${icon(item.icon)}<span>${esc(item.label)}</span>
-      </button>`;
-    }).join('');
+  function positionTabGlider(animate) {
+    const glider = el.tabs.querySelector('.tab-glider');
+    if (!glider) return;
+    const active = el.tabs.querySelector('.tab.active');
+    if (!active) {
+      glider.classList.remove('is-ready');
+      return;
+    }
 
-    el.rail.innerHTML = NAV.map((item) => {
-      const active = state.page === item.id;
-      return `<button class="rail-btn ${active ? 'active' : ''}" type="button"
-        data-nav="${item.id}" data-tip="${esc(item.label)}" aria-label="${esc(item.label)}">
-        ${icon(item.icon)}
-      </button>`;
-    }).join('');
+    glider.classList.toggle('no-anim', !animate);
+    const tabsRect = el.tabs.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    glider.style.setProperty('--tab-x', `${activeRect.left - tabsRect.left}px`);
+    glider.style.setProperty('--tab-w', `${activeRect.width}px`);
+    glider.classList.add('is-ready');
+
+    if (!animate) {
+      void glider.offsetWidth;
+      glider.classList.remove('no-anim');
+    }
+  }
+
+  function renderNav(animate = false) {
+    if (!navMounted) {
+      el.tabs.innerHTML =
+        NAV.map((item) => {
+          const active = state.page === item.id;
+          return `<button class="tab ${active ? 'active' : ''}" type="button" role="tab"
+            aria-selected="${active}" data-nav="${item.id}">
+            ${icon(item.icon)}<span>${esc(item.label)}</span>
+          </button>`;
+        }).join('') + '<span class="tab-glider" aria-hidden="true"></span>';
+
+      el.rail.innerHTML = NAV.map((item) => {
+        const active = state.page === item.id;
+        return `<button class="rail-btn ${active ? 'active' : ''}" type="button"
+          data-nav="${item.id}" data-tip="${esc(item.label)}" aria-label="${esc(item.label)}">
+          ${icon(item.icon)}
+        </button>`;
+      }).join('');
+      navMounted = true;
+    }
+
+    el.tabs.querySelectorAll('.tab').forEach((button) => {
+      const active = state.page === button.dataset.nav;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    el.rail.querySelectorAll('.rail-btn').forEach((button) => {
+      button.classList.toggle('active', state.page === button.dataset.nav);
+    });
+
+    cancelAnimationFrame(tabGliderFrame);
+    tabGliderFrame = requestAnimationFrame(() => positionTabGlider(animate));
   }
 
   function updateChrome() {
@@ -121,7 +162,7 @@
       : 'Ativar ou gerir licenca';
 
     if (state.info) el.adminPill.hidden = !state.info.isAdmin;
-    renderNav();
+    renderNav(false);
   }
 
   async function refreshLicense() {
@@ -148,7 +189,7 @@
     cleanup = null;
 
     state.page = id;
-    renderNav();
+    renderNav(true);
     document.title = `Nyx Optmizer · ${OTZ.i18n.t(page.title)}`;
 
     const wrapper = document.createElement('div');
@@ -184,6 +225,29 @@
   /* Eventos globais                                                    */
   /* ------------------------------------------------------------------ */
 
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.button !== 0) return;
+      const control = event.target.closest?.('.btn, .tab, .seg button, .plan-pill, .win-btn');
+      if (!control || control.disabled) return;
+
+      const rect = control.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 1.7;
+      const ripple = document.createElement('span');
+      ripple.className = 'nyx-ripple';
+      ripple.style.width = `${size}px`;
+      ripple.style.height = `${size}px`;
+      ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+      ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+      control.appendChild(ripple);
+      ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+    },
+    { passive: true }
+  );
+
+  window.addEventListener('resize', () => positionTabGlider(false));
+
   document.addEventListener('click', (event) => {
     const navTarget = event.target.closest('[data-nav]');
     if (navTarget) {
@@ -213,7 +277,8 @@
   /* ------------------------------------------------------------------ */
 
   async function boot() {
-    renderNav();
+    renderNav(false);
+    document.fonts?.ready.then(() => positionTabGlider(false));
 
     api.window.onMaximized?.((maximized) =>
       document.body.classList.toggle('is-maximized', Boolean(maximized))
