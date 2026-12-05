@@ -13,7 +13,22 @@
     <link rel="stylesheet" href="styles/components.css" />
     <link rel="stylesheet" href="styles/pages.css" />
   </head>
-  <body>
+  <body class="is-booting">
+    <div class="boot-screen" id="boot-screen" role="status" aria-live="polite" aria-label="A preparar tudo para si">
+      <div class="boot-glow" aria-hidden="true"></div>
+      <div class="boot-card">
+        <div class="boot-mark" aria-hidden="true">
+          <span class="boot-mark-ring"></span>
+          <img src="../../assets/icon-256.png" alt="" width="86" height="86" />
+        </div>
+        <span class="boot-kicker">NYX OPTMIZER</span>
+        <h1 class="boot-title" id="boot-title">A preparar tudo para si</h1>
+        <p class="boot-text" id="boot-text">A carregar licenca, tweaks e interface…</p>
+        <div class="boot-progress" aria-hidden="true"><i></i></div>
+        <span class="boot-hint" id="boot-hint">Um momento…</span>
+      </div>
+    </div>
+
     <div class="app">
       <aside class="rail" aria-label="Navegacao Nyx">
         <div class="rail-brand">

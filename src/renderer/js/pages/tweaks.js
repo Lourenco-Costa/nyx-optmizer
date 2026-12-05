@@ -79,7 +79,7 @@
       }
 
       function card(tweak, index) {
-        const locked = !data.premium || tweak.locked;
+        const locked = Boolean(tweak.locked) || (tweak.premium && !data.premium);
         const chips = [];
 
         if (tweak.applied) chips.push('<span class="chip success">ATIVO</span>');
@@ -88,18 +88,30 @@
         }</span>`);
         if (tweak.admin) chips.push(`<span class="chip">${icon('lock')} ADMIN</span>`);
         if (tweak.restart) chips.push('<span class="chip">REINICIO</span>');
-        if (tweak.beta) chips.push(`<span class="chip gold">${icon('flask')} BETA</span>`);
-        if (locked) chips.push(`<span class="chip gold">${icon('lock')} ${tweak.beta && !data.beta ? 'BETA' : 'PRO'}</span>`);
+        if (tweak.premium) chips.push(`<span class="chip gold">${icon('lock')} PRO</span>`);
+        if (tweak.beta && !data.beta) chips.push(`<span class="chip gold">${icon('flask')} BETA</span>`);
+
+        const lockLabel = tweak.beta && !data.beta ? 'BETA' : 'PRO';
+        const overlay = locked
+          ? `<button class="tweak-paid" type="button" data-goto="license" aria-label="Desbloquear ${esc(
+              tweak.name
+            )} com Nyx ${lockLabel}">
+              <span class="tweak-paid-lock">${icon('lock')}</span>
+              <b>TWEAK PAGO</b>
+              <small>${tweak.beta && !data.beta ? 'Acesso beta necessario' : 'Desbloqueia com Nyx Pro'}</small>
+            </button>`
+          : '';
 
         return `<article class="tweak-card ${tweak.applied ? 'is-on' : ''} ${locked ? 'is-locked' : ''}" style="--i:${index}">
           <div class="tweak-top">
             <span class="tweak-index">${String(index + 1).padStart(2, '0')}</span>
             <button class="switch" type="button" role="switch" aria-checked="${Boolean(tweak.applied)}"
-              data-toggle="${tweak.id}" aria-label="${esc(tweak.name)}"></button>
+              ${locked ? 'disabled' : ''} data-toggle="${tweak.id}" aria-label="${esc(tweak.name)}"></button>
           </div>
           <h3 class="tweak-name">${esc(tweak.name)}</h3>
           <p class="tweak-desc">${esc(tweak.desc)}</p>
           <div class="tweak-tags">${chips.join('')}</div>
+          ${overlay}
         </article>`;
       }
 
@@ -129,8 +141,9 @@
         if (refs.banner.hidden) return;
 
         if (showLicense) {
-          refs.bannerText.textContent = 'A avaliacao terminou. Ativa uma licenca para aplicar tweaks.';
-          refs.elevate.textContent = 'Ativar licenca';
+          refs.bannerText.textContent =
+            'O plano gratuito inclui metade dos tweaks. Desbloqueia o Nyx Pro para usares os melhores ajustes.';
+          refs.elevate.textContent = 'Ver Nyx Pro';
           refs.elevate.dataset.action = 'license';
         } else {
           refs.bannerText.textContent =
@@ -167,12 +180,12 @@
         const tweak = data.tweaks.find((item) => item.id === toggle.dataset.toggle);
         if (!tweak) return;
 
-        if (!data.premium) {
+        if (tweak.premium && !data.premium) {
           const go = await modal({
             iconName: 'lock',
-            title: 'Tweak bloqueado',
-            text: 'Este ajuste faz parte do Nyx Pro. Ativa uma licenca para continuar.',
-            confirmText: 'Ver licenca',
+            title: 'Tweak pago',
+            text: 'Este ajuste faz parte do Nyx Pro. Ativa uma licenca para desbloquear os melhores tweaks.',
+            confirmText: 'Ver Nyx Pro',
           });
           if (go) navigate('license');
           return;

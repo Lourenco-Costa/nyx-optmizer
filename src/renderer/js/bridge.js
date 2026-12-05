@@ -37,7 +37,7 @@
     { id: 'delivery', name: 'Otimizacao de entrega', desc: 'Fragmentos de atualizacoes partilhados entre PCs', premium: true, admin: true, bytes: 156_000_000, files: 210 },
     { id: 'gpu-cache', name: 'Cache de shaders da GPU', desc: 'Caches DirectX da NVIDIA e AMD (recriados no proximo jogo)', premium: true, admin: false, bytes: 1_240_000_000, files: 820 },
     { id: 'chat-cache', name: 'Caches de Discord e Teams', desc: 'Imagens, codigo e shaders temporarios das apps de conversa', premium: true, admin: false, bytes: 684_000_000, files: 2340 },
-    { id: 'windows-logs', name: 'Logs antigos do Windows', desc: 'Registos de instalacao e diagnostico que ja nao sao necessarios', premium: true, admin: true, bytes: 214_000_000, files: 460 },
+    { id: 'windows-logs', name: 'Logs antigos do Windows', desc: 'Registos de instalacao e diagnostico que ja nao sao necessarios', premium: false, admin: true, bytes: 214_000_000, files: 460 },
   ];
 
   const targetState = new Map(MOCK_TARGETS.map((t) => [t.id, { ...t }]));
@@ -53,7 +53,7 @@
     canUseBeta: false,
     singleUse: false,
     key: null,
-    trial: { active: true, daysLeft: 5, totalDays: 7, endsAt: null },
+    trial: { active: true, hoursLeft: 2, minutesLeft: 120, totalHours: 2, totalMinutes: 120, daysLeft: 1, totalDays: 1, endsAt: null },
     activatedAt: null,
     expiresAt: null,
     perpetual: false,
@@ -185,7 +185,7 @@
 
   window.OTZ.api = {
     app: {
-      info: async () => ({ name: 'Nyx Optmizer', version: '1.2.0', electron: 'preview', chrome: 'Chromium', node: '-', isAdmin: false, dev: true }),
+      info: async () => ({ name: 'Nyx Optmizer', version: '1.2.2', electron: 'preview', chrome: 'Chromium', node: '-', isAdmin: false, dev: true }),
       openPath: async () => true,
       openExternal: async () => true,
     },
@@ -199,9 +199,9 @@
           categories: data.categories,
           tweaks: data.tweaks.map((t) => ({
             ...t,
-            applied: applied.has(t.id),
+            applied: t.premium && !licenseState.canUsePremium ? false : applied.has(t.id),
             supported: true,
-            locked: Boolean(t.beta) && !betaAllowed(),
+            locked: (t.premium && !licenseState.canUsePremium) || (Boolean(t.beta) && !betaAllowed()),
           })),
           premium: licenseState.canUsePremium,
           beta: licenseState.canUseBeta,
@@ -210,8 +210,10 @@
       },
       apply: async (id) => {
         await wait(420);
-        if (!licenseState.canUsePremium) return { ok: false, code: 'LICENSE', message: 'O periodo de avaliacao terminou.' };
         const entry = (await catalog()).tweaks.find((t) => t.id === id);
+        if (entry && entry.premium && !licenseState.canUsePremium) {
+          return { ok: false, code: 'LICENSE', message: 'Este tweak faz parte do Nyx Pro. Ativa uma licenca para o desbloquear.' };
+        }
         if (entry && entry.beta && !betaAllowed()) {
           return { ok: false, code: 'BETA', message: 'Funcao beta. Ativa uma chave Owner/Beta ou usa o cargo no Discord.' };
         }
@@ -457,8 +459,19 @@
       boost: async () => {
         await wait(1600);
         const data = await catalog();
-        const recommended = data.tweaks.filter((t) => t.recommended);
-        const selected = ['temp-user', 'thumbnails', 'inetcache', 'd3d', 'crash', 'recycle', ...(licenseState.licensed ? ['browsers', 'gpu-cache', 'chat-cache'] : [])];
+        const recommended = data.tweaks.filter(
+          (t) => t.recommended && (!t.premium || licenseState.canUsePremium)
+        );
+        const selected = [
+          'temp-user',
+          'thumbnails',
+          'inetcache',
+          'd3d',
+          'crash',
+          'recycle',
+          'windows-logs',
+          ...(licenseState.canUsePremium ? ['browsers', 'gpu-cache', 'chat-cache'] : []),
+        ];
         const before = sum(selected);
         for (const id of selected) {
           const target = targetState.get(id);

@@ -6,7 +6,7 @@
 
 (function () {
   const OTZ = window.OTZ;
-  const { icon, toast, esc } = OTZ.ui;
+  const { icon, toast, esc, fmtTrial } = OTZ.ui;
   const api = OTZ.api;
 
   OTZ.pages = OTZ.pages || {};
@@ -30,11 +30,17 @@
     statusText: document.getElementById('status-text'),
     statusDot: document.getElementById('status-dot'),
     statusMeta: document.getElementById('status-meta'),
+    bootScreen: document.getElementById('boot-screen'),
+    bootTitle: document.getElementById('boot-title'),
+    bootText: document.getElementById('boot-text'),
+    bootHint: document.getElementById('boot-hint'),
   };
 
   let cleanup = null;
   let navMounted = false;
   let tabGliderFrame = 0;
+  let bootFinished = false;
+  const bootStarted = performance.now();
 
   /* ------------------------------------------------------------------ */
   /* Utilitarios expostos as paginas                                    */
@@ -101,9 +107,9 @@
   function renderNav(animate = false) {
     if (!navMounted) {
       el.tabs.innerHTML =
-        NAV.map((item) => {
+        NAV.map((item, index) => {
           const active = state.page === item.id;
-          return `<button class="tab ${active ? 'active' : ''}" type="button" role="tab"
+          return `<button class="tab ${active ? 'active' : ''}" style="--i:${index}" type="button" role="tab"
             aria-selected="${active}" data-nav="${item.id}">
             ${icon(item.icon)}<span>${esc(item.label)}</span>
           </button>`;
@@ -123,7 +129,17 @@
       const active = state.page === button.dataset.nav;
       button.classList.toggle('active', active);
       button.setAttribute('aria-selected', String(active));
+      if (!active) button.classList.remove('is-activated');
     });
+
+    if (animate) {
+      const active = el.tabs.querySelector('.tab.active');
+      if (active) {
+        active.classList.remove('is-activated');
+        void active.offsetWidth;
+        active.classList.add('is-activated');
+      }
+    }
     el.rail.querySelectorAll('.rail-btn').forEach((button) => {
       button.classList.toggle('active', state.page === button.dataset.nav);
     });
@@ -152,26 +168,42 @@
       label = 'BETA';
       tone = 'is-beta';
     } else if (license.trial && license.trial.active) {
-      label = `TRIAL ${license.trial.daysLeft}D`;
+      label = `TRIAL ${fmtTrial(license.trial)}`;
+    } else {
+      label = 'FREE';
+      tone = 'is-trial';
     }
 
     el.proPill.textContent = label;
     el.proPill.className = `plan-pill ${tone}`;
     el.proPill.title = license.licensed
       ? `Licenca ${license.planLabel} ativa`
-      : 'Ativar ou gerir licenca';
+      : license.trial && license.trial.active
+        ? `Avaliacao — ${fmtTrial(license.trial)} restantes`
+        : OTZ.i18n.t('Plano gratuito — ativa o Pro para desbloquear tudo');
 
     if (state.info) el.adminPill.hidden = !state.info.isAdmin;
     renderNav(false);
   }
 
   async function refreshLicense() {
+    const previous = state.license;
     try {
       state.license = await api.license.status();
     } catch {
       state.license = null;
     }
     updateChrome();
+
+    if (previous?.canUsePremium && state.license && !state.license.canUsePremium) {
+      toast({
+        type: 'info',
+        title: OTZ.i18n.t('Trial terminou'),
+        text: OTZ.i18n.t('Os tweaks premium foram desativados. Os gratuitos continuam disponiveis.'),
+      });
+      if (state.page && state.page !== 'license') navigate(state.page);
+    }
+
     return state.license;
   }
 
@@ -276,7 +308,29 @@
   /* Arranque                                                           */
   /* ------------------------------------------------------------------ */
 
+  async function finishBoot() {
+    if (bootFinished) return;
+    bootFinished = true;
+
+    const remaining = Math.max(0, 1200 - (performance.now() - bootStarted));
+    if (remaining) await new Promise((resolve) => setTimeout(resolve, remaining));
+
+    document.body.classList.remove('is-booting');
+    const screen = el.bootScreen;
+    if (!screen) return;
+
+    screen.classList.add('is-leaving');
+    screen.setAttribute('aria-hidden', 'true');
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    screen.remove();
+    renderNav(true);
+  }
+
   async function boot() {
+    if (el.bootTitle) el.bootTitle.textContent = OTZ.i18n.t('A preparar tudo para si');
+    if (el.bootText) el.bootText.textContent = OTZ.i18n.t('A carregar licenca, tweaks e interface…');
+    if (el.bootHint) el.bootHint.textContent = OTZ.i18n.t('Um momento…');
+
     renderNav(false);
     document.fonts?.ready.then(() => positionTabGlider(false));
 
@@ -315,5 +369,20 @@
     await navigate('dashboard');
   }
 
-  boot();
+  boot()
+    .catch((error) => {
+      console.error('[nyx] falha no arranque:', error.message);
+    })
+    .finally(() => {
+      finishBoot();
+    });
+
+  // Nunca deixar o ecra de arranque preso se um probe do sistema demorar.
+  setTimeout(() => {
+    finishBoot();
+  }, 6000);
+
+  setInterval(() => {
+    refreshLicense();
+  }, 60000);
 })();

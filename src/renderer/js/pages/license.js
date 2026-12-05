@@ -3,7 +3,7 @@
 (function () {
   const OTZ = window.OTZ;
   OTZ.pages = OTZ.pages || {};
-  const { icon, esc, toast, modal } = OTZ.ui;
+  const { icon, esc, toast, modal, fmtTrial } = OTZ.ui;
 
   OTZ.pages.license = {
     title: 'Licenca',
@@ -19,11 +19,12 @@
       }
 
       const trial = license.trial || {};
+      const trialMinutes = Math.max(0, Number(trial.minutesLeft) || 0);
       const percent = license.licensed
         ? license.perpetual
           ? 100
           : Math.max(4, Math.round(((license.daysLeft || 0) / (license.durationDays || 365)) * 100))
-        : Math.max(0, Math.round(((trial.daysLeft || 0) / (trial.totalDays || 7)) * 100));
+        : Math.max(0, Math.round((trialMinutes / (trial.totalMinutes || 120)) * 100));
 
       const expiryLabel = license.perpetual
         ? 'Chave permanente.'
@@ -39,19 +40,17 @@
             ? 'Licenca expirada'
             : trial.active
               ? 'Avaliacao Nyx'
-              : 'Avaliacao terminada';
+              : 'Plano gratuito';
 
       const description = license.licensed
         ? `Todos os tweaks e limpezas avancadas estao desbloqueados neste PC. ${expiryLabel}`
         : license.betaAccess
           ? 'O acesso experimental esta ativo neste PC. Mantem o teu acesso para continuares a receber funcoes novas.'
           : trial.active && !license.expired
-            ? `Tens acesso completo a tudo durante mais ${trial.daysLeft} ${
-                trial.daysLeft === 1 ? 'dia' : 'dias'
-              }. Ativa uma chave para continuares depois disso.`
+            ? `Tens acesso completo a tudo durante mais ${fmtTrial(trial)}. Ativa uma chave para continuares depois disso.`
             : license.expired
               ? `A chave ${license.expired.planLabel} expirou em ${license.expired.expiresAt.slice(0, 10)}. Ativa uma chave nova para voltares a aplicar tweaks.`
-              : 'O periodo de avaliacao terminou. Ativa uma chave para voltares a aplicar tweaks e limpar caches avancadas.';
+              : 'O trial de 2 horas terminou. Os tweaks gratuitos continuam disponiveis; ativa uma chave para desbloquear os premium.';
 
       const badges = [];
       if (license.licensed) badges.push(`<span class="chip">${esc(license.planLabel || 'PRO')}</span>`);
@@ -78,7 +77,7 @@
             <div class="license-badges">${badges.join('')}</div>
             <div class="license-bar"><i style="--p:${percent}%"></i></div>
             <div class="license-meta">
-              <span>${license.licensed ? `CHAVE ${esc(license.key || '')}` : `${trial.daysLeft || 0} DE ${trial.totalDays || 7} DIAS`}</span>
+              <span>${license.licensed ? `CHAVE ${esc(license.key || '')}` : trial.active ? `${fmtTrial(trial)} DE ${trial.totalHours || 2}H` : 'Plano gratuito'}</span>
               <span>ID ${esc(license.machineId || '—')}</span>
             </div>
           </section>
@@ -107,8 +106,8 @@
         <div class="license-perks">
           <div class="perk">
             ${icon('sliders')}
-            <b>Todos os tweaks</b>
-            <span>Ajustes reais de desempenho, gaming e privacidade.</span>
+            <b>Tweaks premium</b>
+            <span>Ajustes avancados de desempenho, gaming e privacidade.</span>
           </div>
           <div class="perk">
             ${icon('broom')}

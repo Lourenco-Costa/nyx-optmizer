@@ -33,6 +33,45 @@ function currentStatus() {
   };
 }
 
+let premiumEnforcement = null;
+let premiumEnforcementDone = false;
+
+/**
+ * Quando o trial termina, os tweaks premium aplicados deixam de ser validos.
+ * Os gratuitos ficam intactos. Corre em segundo plano para nao atrasar a UI.
+ */
+async function enforcePremiumTweaks() {
+  const status = currentStatus();
+  if (status.canUsePremium) return { reverted: 0, failed: 0 };
+
+  const state = await tweaks.getState();
+  const applied = tweaks.list().filter((tweak) => tweak.premium && state[tweak.id]?.applied);
+  let reverted = 0;
+  let failed = 0;
+
+  for (const tweak of applied) {
+    const result = await tweaks.setTweak(tweak.id, 'off');
+    if (result.ok) reverted += 1;
+    else failed += 1;
+  }
+  return { reverted, failed };
+}
+
+function schedulePremiumEnforcement() {
+  if (premiumEnforcement) return premiumEnforcement;
+  if (premiumEnforcementDone) return null;
+  premiumEnforcementDone = true;
+  premiumEnforcement = enforcePremiumTweaks()
+    .catch((error) => {
+      console.error('[nyx] falha ao desativar tweaks premium:', error.message);
+      return { reverted: 0, failed: 0 };
+    })
+    .finally(() => {
+      premiumEnforcement = null;
+    });
+  return premiumEnforcement;
+}
+
 function registerIpc(getWindow) {
   /* ---------------- app ---------------- */
   ipcMain.handle('app:info', async () => ({
@@ -65,11 +104,17 @@ function registerIpc(getWindow) {
   /* ---------------- tweaks ---------------- */
   ipcMain.handle('tweaks:list', async () => {
     const [state, status] = await Promise.all([tweaks.getState(), Promise.resolve(currentStatus())]);
-    const list = tweaks.list().map((item) => ({
-      ...item,
-      ...(state[item.id] || { applied: false, supported: true }),
-      locked: Boolean(item.beta) && !status.betaAccess,
-    }));
+    if (status.canUsePremium) premiumEnforcementDone = false;
+    else schedulePremiumEnforcement();
+    const list = tweaks.list().map((item) => {
+      const premiumLocked = item.premium && !status.canUsePremium;
+      return {
+        ...item,
+        ...(state[item.id] || { applied: false, supported: true }),
+        applied: premiumLocked ? false : Boolean(state[item.id]?.applied),
+        locked: premiumLocked || (Boolean(item.beta) && !status.betaAccess),
+      };
+    });
     return {
       categories: tweaks.CATEGORIES,
       tweaks: list,
@@ -81,11 +126,15 @@ function registerIpc(getWindow) {
 
   ipcMain.handle('tweaks:apply', async (_event, id) => {
     const status = currentStatus();
-    if (!status.canUsePremium) {
-      return { ok: false, code: 'LICENSE', message: 'O periodo de avaliacao terminou. Ativa uma licenca para aplicar tweaks.' };
-    }
     const tweak = tweaks.list().find((t) => t.id === id);
     if (!tweak) return { ok: false, message: 'Tweak desconhecido.' };
+    if (tweak.premium && !status.canUsePremium) {
+      return {
+        ok: false,
+        code: 'LICENSE',
+        message: 'Este tweak faz parte do Nyx Pro. Ativa uma licenca para o desbloquear.',
+      };
+    }
     if (tweak.beta && !status.betaAccess) {
       return {
         ok: false,
@@ -169,7 +218,12 @@ function registerIpc(getWindow) {
   });
 
   /* ---------------- licenca ---------------- */
-  ipcMain.handle('license:status', () => currentStatus());
+  ipcMain.handle('license:status', () => {
+    const status = currentStatus();
+    if (status.canUsePremium) premiumEnforcementDone = false;
+    else schedulePremiumEnforcement();
+    return status;
+  });
   ipcMain.handle('license:activate', (_event, key) => {
     const result = license.activate(key);
     if (result.ok) result.status = currentStatus();
@@ -236,15 +290,13 @@ function registerIpc(getWindow) {
 
   /* ---------------- otimizacao em um clique ---------------- */
   ipcMain.handle('system:boost', async (_event, options = {}) => {
-    const status = license.status();
-    if (!status.canUsePremium) {
-      return { ok: false, code: 'LICENSE', message: 'O periodo de avaliacao terminou. Ativa uma licenca para continuar.' };
-    }
+    const status = currentStatus();
+    if (status.canUsePremium) premiumEnforcementDone = false;
+    else schedulePremiumEnforcement();
 
     const steps = [];
-    const cleanIds = status.licensed
-      ? ['temp-user', 'thumbnails', 'inetcache', 'd3d', 'crash', 'recycle', 'browsers', 'gpu-cache', 'chat-cache']
-      : ['temp-user', 'thumbnails', 'inetcache', 'd3d', 'crash', 'recycle'];
+    const cleanIds = ['temp-user', 'thumbnails', 'inetcache', 'd3d', 'crash', 'recycle', 'windows-logs'];
+    if (status.canUsePremium) cleanIds.push('browsers', 'gpu-cache', 'chat-cache');
 
     const cleaned = await cleaner.clean(cleanIds);
     steps.push({ label: 'Limpeza de ficheiros', detail: `${cleaned.removedFiles} ficheiros removidos`, ok: true });
@@ -253,7 +305,7 @@ function registerIpc(getWindow) {
     const isAdmin = await system.isAdmin();
     const targets = tweaks
       .list()
-      .filter((t) => t.recommended && !state[t.id]?.applied)
+      .filter((t) => t.recommended && (!t.premium || status.canUsePremium) && !state[t.id]?.applied)
       .filter((t) => !t.admin || isAdmin);
 
     let applied = 0;

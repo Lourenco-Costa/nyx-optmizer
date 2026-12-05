@@ -113,7 +113,9 @@
             <div class="target-name">${esc(target.name)} ${chips.join('')}</div>
             <div class="target-desc">${esc(target.desc)}</div>
           </div>
-          <span class="target-size">${fmtBytes(target.bytes)}</span>
+          <span class="target-size">${
+            target.locked ? `${icon('lock')} PAGO` : fmtBytes(target.bytes)
+          }</span>
         </div>`;
       }
 
@@ -170,9 +172,9 @@
         if (target.locked) {
           modal({
             iconName: 'lock',
-            title: 'Categoria Pro',
-            text: 'As caches avancadas fazem parte do Nyx Pro. Ativa uma licenca para as limpar.',
-            confirmText: 'Ver licenca',
+            title: 'Limpeza paga',
+            text: 'Esta categoria faz parte do Nyx Pro. Ativa uma licenca para limpares as caches avancadas.',
+            confirmText: 'Ver Nyx Pro',
           }).then((go) => {
             if (go) navigate('license');
           });

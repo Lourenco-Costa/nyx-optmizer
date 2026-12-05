@@ -220,19 +220,24 @@
 
           refs.recList.innerHTML = list
             .map((tweak, index) => {
+              const locked = Boolean(tweak.locked) || (tweak.premium && !catalog.premium);
               const chips = [];
               if (tweak.applied) chips.push('<span class="chip success">ATIVO</span>');
               if (tweak.admin) chips.push('<span class="chip">ADMIN</span>');
-              if (tweak.locked) chips.push('<span class="chip gold">BETA</span>');
+              if (tweak.premium) chips.push(`<span class="chip gold">${icon('lock')} PRO</span>`);
 
-              return `<article class="rec-row" style="--i:${index}">
+              return `<article class="rec-row ${locked ? 'is-locked' : ''}" style="--i:${index}">
                 <span class="rec-icon">${icon(CATEGORY_ICON[tweak.category] || 'bolt')}</span>
                 <div class="rec-body">
                   <div class="rec-title">${esc(tweak.name)} ${chips.join('')}</div>
                   <div class="rec-desc">${esc(tweak.desc)}</div>
                 </div>
-                <button class="switch" type="button" role="switch" aria-checked="${Boolean(tweak.applied)}"
-                  data-toggle="${tweak.id}" aria-label="${esc(tweak.name)}"></button>
+                ${
+                  locked
+                    ? `<button class="rec-paid" type="button" data-goto="license">${icon('lock')} PAGO</button>`
+                    : `<button class="switch" type="button" role="switch" aria-checked="${Boolean(tweak.applied)}"
+                        data-toggle="${tweak.id}" aria-label="${esc(tweak.name)}"></button>`
+                }
               </article>`;
             })
             .join('');
@@ -248,12 +253,12 @@
         const tweak = catalog.tweaks.find((item) => item.id === button.dataset.toggle);
         if (!tweak) return;
 
-        if (!catalog.premium) {
+        if (tweak.premium && !catalog.premium) {
           const go = await modal({
             iconName: 'lock',
-            title: 'Ajuste bloqueado',
-            text: 'O periodo de avaliacao terminou. Ativa uma licenca para continuares a aplicar tweaks.',
-            confirmText: 'Ver licenca',
+            title: 'Tweak pago',
+            text: 'Este ajuste faz parte do Nyx Pro. Ativa uma licenca para desbloquear os melhores tweaks.',
+            confirmText: 'Ver Nyx Pro',
           });
           if (go) navigate('license');
           return;
@@ -327,6 +332,19 @@
 
         optimizeRoot.innerHTML = `
           <div class="opt-overlay">
+            <div class="opt-gate" id="opt-gate">
+              <button class="opt-gate-mark" id="opt-start" type="button" aria-label="Iniciar otimizacao Nyx">
+                <span class="opt-gate-ring"></span>
+                <img src="../../assets/icon-256.png" alt="Nyx Optmizer" width="92" height="92" />
+              </button>
+              <span class="opt-kicker">Nyx smart optimization</span>
+              <h3 class="opt-gate-title">Pronto para elevar o teu PC?</h3>
+              <p class="opt-gate-text">Toca no icone Nyx para analisar o sistema, limpar o que sobra e aplicar os ajustes recomendados.</p>
+              <span class="opt-gate-plan">${state.license && state.license.canUsePremium ? 'Acesso completo' : 'Plano gratuito · tweaks gratis'}</span>
+              <span class="opt-gate-hint">O processo demora poucos segundos</span>
+              <button class="btn btn-ghost btn-sm" id="opt-cancel" type="button">Agora nao</button>
+            </div>
+
             <div class="opt-panel" role="dialog" aria-modal="true" aria-label="Otimizacao Nyx">
               <button class="opt-close" id="opt-close" type="button" aria-label="Fechar" hidden>${icon('x')}</button>
 
@@ -410,6 +428,9 @@
         `;
 
         const overlay = optimizeRoot.querySelector('.opt-overlay');
+        const gate = optimizeRoot.querySelector('#opt-gate');
+        const startBtn = optimizeRoot.querySelector('#opt-start');
+        const cancelBtn = optimizeRoot.querySelector('#opt-cancel');
         const closeBtn = optimizeRoot.querySelector('#opt-close');
         const finishBtn = optimizeRoot.querySelector('#opt-finish');
         const summary = optimizeRoot.querySelector('#opt-summary');
@@ -426,6 +447,7 @@
         let progressTimer = null;
         let stepTimer = null;
         let closed = false;
+        let started = false;
 
         function setProgress(value) {
           progress = Math.max(0, Math.min(100, Math.round(value)));
@@ -446,39 +468,56 @@
           clearInterval(progressTimer);
           clearInterval(stepTimer);
           document.removeEventListener('keydown', onKey);
-          optimizeRoot.innerHTML = '';
+          overlay?.classList.add('is-leaving');
           setStatus('Sistema pronto');
-          refs.optimize.focus();
+          setTimeout(() => {
+            if (overlay && optimizeRoot.contains(overlay)) optimizeRoot.innerHTML = '';
+            refs.optimize.focus();
+          }, 340);
         }
 
         function onKey(event) {
-          if (event.key === 'Escape' && !closeBtn.hidden) close();
+          if (event.key !== 'Escape') return;
+          if (gate && gate.isConnected && !started) close();
+          else if (!closeBtn.hidden) close();
+        }
+
+        function startOptimization() {
+          if (started || closed) return;
+          started = true;
+          gate?.classList.add('is-leaving');
+          setTimeout(() => gate?.remove(), 360);
+
+          setStatus('A otimizar o sistema', 'busy');
+          setProgress(0);
+          setStep(0, 'active');
+
+          const began = performance.now();
+          progressTimer = setInterval(() => {
+            const t = Math.min(1, (performance.now() - began) / 6200);
+            const eased = 1 - (1 - t) ** 3;
+            setProgress(Math.min(92, eased * 92));
+            if (t >= 1) clearInterval(progressTimer);
+          }, 70);
+
+          stepTimer = setInterval(() => {
+            if (current >= 3) return;
+            setStep(current, 'done');
+            current += 1;
+            setStep(current, 'active');
+            phaseEl.textContent = phases[current];
+          }, 950);
+
+          runOptimization();
         }
 
         document.addEventListener('keydown', onKey);
         closeBtn.addEventListener('click', close);
         finishBtn.addEventListener('click', close);
+        startBtn.addEventListener('click', startOptimization);
+        cancelBtn.addEventListener('click', close);
 
-        setStatus('A otimizar o sistema', 'busy');
-        setProgress(0);
-        setStep(0, 'active');
-
-        const started = performance.now();
-        progressTimer = setInterval(() => {
-          const t = Math.min(1, (performance.now() - started) / 6200);
-          const eased = 1 - (1 - t) ** 3;
-          setProgress(Math.min(92, eased * 92));
-          if (t >= 1) clearInterval(progressTimer);
-        }, 70);
-
-        stepTimer = setInterval(() => {
-          if (current >= 3) return;
-          setStep(current, 'done');
-          current += 1;
-          setStep(current, 'active');
-          phaseEl.textContent = phases[current];
-        }, 950);
-
+        async function runOptimization() {
         (async () => {
           let result = null;
           let failure = null;
@@ -553,16 +592,10 @@
 
           await Promise.all([loadStats(), renderRecommended()]);
         })();
+        }
       }
 
-      refs.optimize.addEventListener('click', async () => {
-        const confirmed = await modal({
-          iconName: 'bolt',
-          title: 'Otimizar o teu PC?',
-          text: 'Vamos limpar caches seguras, aplicar os tweaks recomendados e atualizar a cache DNS. Podes reverter tudo depois.',
-          confirmText: 'Comecar',
-        });
-        if (!confirmed) return;
+      refs.optimize.addEventListener('click', () => {
         openOptimizer();
       });
 

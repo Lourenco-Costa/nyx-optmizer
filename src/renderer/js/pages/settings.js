@@ -3,7 +3,7 @@
 (function () {
   const OTZ = window.OTZ;
   OTZ.pages = OTZ.pages || {};
-  const { icon, esc, toast, modal } = OTZ.ui;
+  const { icon, esc, toast, modal, fmtTrial } = OTZ.ui;
 
   OTZ.pages.settings = {
     title: 'Definicoes',
@@ -24,8 +24,8 @@
           : license.betaAccess
             ? 'Acesso beta ativo'
             : license.trial && license.trial.active
-              ? `Avaliacao — ${license.trial.daysLeft} dias restantes`
-              : 'Avaliacao terminada';
+              ? `Avaliacao — ${fmtTrial(license.trial)} restantes`
+              : 'Plano gratuito';
 
       root.innerHTML = `
         <div class="page-head">

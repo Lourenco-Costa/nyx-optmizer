@@ -1007,6 +1007,43 @@ const TWEAKS = [
 ];
 
 /* ------------------------------------------------------------------ */
+/* Premium                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Metade do catalogo fica no plano gratuito. Os ajustes com mais impacto,
+ * risco ou manutencao ficam no Nyx Pro.
+ */
+const PREMIUM_IDS = new Set([
+  'startup-delay',
+  'hibernation',
+  'ultimate-perf',
+  'mouse-accel',
+  'multimedia-profile',
+  'gpu-scheduling',
+  'telemetry',
+  'diagtrack',
+  'cortana',
+  'high-performance',
+  'remote-assist',
+  'error-reporting',
+  'activity-history',
+  'clipboard-sync',
+  'tailored-experiences',
+  'online-speech',
+  'inking-personalization',
+  'edge-background',
+  'edge-startup-boost',
+  'delivery-optimization',
+  'fast-startup',
+  'smb1',
+  'llmnr',
+  'win32-priority',
+  'power-throttling',
+  'mouse-queue',
+]);
+
+/* ------------------------------------------------------------------ */
 /* Estado                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -1131,6 +1168,7 @@ function list() {
     restart: Boolean(tweak.restart),
     recommended: Boolean(tweak.recommended),
     beta: Boolean(tweak.beta),
+    premium: PREMIUM_IDS.has(tweak.id),
   }));
 }
 

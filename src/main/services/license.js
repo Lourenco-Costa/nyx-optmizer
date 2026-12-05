@@ -26,7 +26,9 @@ const SECRET_SINGLE = 'otz-santos-2026::sku::v3::single';
 const SECRET_TIMED_SINGLE = 'otz-santos-2026::sku::v4::single::timed';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const BASE36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const TRIAL_DAYS = 7;
+const TRIAL_HOURS = 2;
+const TRIAL_MS = TRIAL_HOURS * 60 * 60 * 1000;
+const TRIAL_DAYS = TRIAL_HOURS / 24;
 const PLANS = { PRO: 'Pro', ELITE: 'Elite', OWNER: 'Owner', BETA: 'Beta', STAFF: 'Staff' };
 const BETA_PLANS = new Set(['OWNER', 'BETA', 'STAFF']);
 const DAY = 86400000;
@@ -174,16 +176,15 @@ function validateKey(input) {
   return { valid: false, reason: 'Chave invalida. Verifica os caracteres.' };
 }
 
-function daysLeft(firstRunIso) {
+function trialRemainingMs(firstRunIso) {
   const start = new Date(firstRunIso).getTime();
   if (!Number.isFinite(start)) return 0;
-  const elapsed = (Date.now() - start) / 86400000;
-  return Math.max(0, Math.ceil(TRIAL_DAYS - elapsed));
+  return Math.max(0, TRIAL_MS - (Date.now() - start));
 }
 
 function status() {
   const state = readState();
-  const trialDaysLeft = daysLeft(state.firstRun);
+  const remainingMs = trialRemainingMs(state.firstRun);
   let plan = null;
   let key = null;
   let expiresAt = null;
@@ -207,7 +208,7 @@ function status() {
   }
 
   const licensed = plan !== null;
-  const trialActive = !licensed && trialDaysLeft > 0;
+  const trialActive = !licensed && remainingMs > 0;
   const beta = plan ? BETA_PLANS.has(plan) : false;
   const today = Math.floor(Date.now() / DAY);
   const expiryDay = expiresAt ? Math.floor(Date.parse(expiresAt) / DAY) : null;
@@ -231,9 +232,13 @@ function status() {
     expired,
     trial: {
       active: trialActive,
-      daysLeft: trialDaysLeft,
-      totalDays: TRIAL_DAYS,
-      endsAt: new Date(new Date(state.firstRun).getTime() + TRIAL_DAYS * 86400000).toISOString(),
+      hoursLeft: Math.max(0, Math.floor(remainingMs / 3600000)),
+      minutesLeft: Math.max(0, Math.ceil(remainingMs / 60000)),
+      totalHours: TRIAL_HOURS,
+      totalMinutes: TRIAL_HOURS * 60,
+      daysLeft: Math.max(0, Math.ceil(remainingMs / DAY)),
+      totalDays: 1,
+      endsAt: new Date(new Date(state.firstRun).getTime() + TRIAL_MS).toISOString(),
     },
     activatedAt: state.activatedAt,
     machineId: machineId(),
@@ -315,5 +320,6 @@ module.exports = {
   decodeExpiry,
   dateLabel,
   ALPHABET,
+  TRIAL_HOURS,
   TRIAL_DAYS,
 };

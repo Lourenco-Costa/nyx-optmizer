@@ -172,17 +172,22 @@
           }
 
           refs.tweaks.innerHTML = list
-            .map(
-              (tweak, index) => `<article class="net-tweak" style="--i:${index}">
+            .map((tweak, index) => {
+              const locked = Boolean(tweak.locked) || (tweak.premium && !catalog.premium);
+              return `<article class="net-tweak ${locked ? 'is-locked' : ''}" style="--i:${index}">
                 <span class="icon-box">${icon(tweak.category === 'gaming' ? 'flame' : 'router')}</span>
                 <div class="net-tweak-body">
-                  <div class="net-tweak-name">${esc(tweak.name)}</div>
+                  <div class="net-tweak-name">${esc(tweak.name)} ${tweak.premium ? `<span class="chip gold">${icon('lock')} PRO</span>` : ''}</div>
                   <div class="net-tweak-desc">${esc(tweak.desc)}</div>
                 </div>
-                <button class="switch" type="button" role="switch" aria-checked="${Boolean(tweak.applied)}"
-                  data-toggle="${tweak.id}" aria-label="${esc(tweak.name)}"></button>
-              </article>`
-            )
+                ${
+                  locked
+                    ? `<button class="net-paid" type="button" data-goto="license">${icon('lock')} PAGO</button>`
+                    : `<button class="switch" type="button" role="switch" aria-checked="${Boolean(tweak.applied)}"
+                        data-toggle="${tweak.id}" aria-label="${esc(tweak.name)}"></button>`
+                }
+              </article>`;
+            })
             .join('');
         } catch {
           refs.tweaks.innerHTML = `<div class="empty" style="grid-column:1/-1">${icon('alert')}<span>Nao foi possivel carregar os ajustes de rede.</span></div>`;
@@ -213,12 +218,12 @@
         const tweak = catalog.tweaks.find((item) => item.id === button.dataset.toggle);
         if (!tweak) return;
 
-        if (!catalog.premium) {
+        if (tweak.premium && !catalog.premium) {
           const go = await modal({
             iconName: 'lock',
-            title: 'Ajuste bloqueado',
-            text: 'Ativa uma licenca para aplicares ajustes de rede e gaming.',
-            confirmText: 'Ver licenca',
+            title: 'Tweak pago',
+            text: 'Este ajuste de rede faz parte do Nyx Pro. Ativa uma licenca para o desbloquear.',
+            confirmText: 'Ver Nyx Pro',
           });
           if (go) navigate('license');
           return;

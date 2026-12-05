@@ -86,6 +86,16 @@
     return `${fmtNumber(scaled, decimals)} ${units[index]}`;
   }
 
+  function fmtTrial(trial = {}) {
+    const minutes = Math.max(0, Number(trial.minutesLeft) || 0);
+    if (minutes >= 60) {
+      const hours = Math.floor(minutes / 60);
+      const rest = minutes % 60;
+      return rest ? `${hours}h ${rest}m` : `${hours}h`;
+    }
+    return `${minutes}m`;
+  }
+
   function fmtUptime(seconds) {
     const value = Math.max(0, Number(seconds) || 0);
     const days = Math.floor(value / 86400);
@@ -239,6 +249,7 @@
     fmtBytes,
     fmtNumber,
     fmtUptime,
+    fmtTrial,
     clamp,
     truncate,
     animateNumber,

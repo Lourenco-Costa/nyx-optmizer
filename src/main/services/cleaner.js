@@ -231,7 +231,7 @@ const TARGETS = [
     id: 'windows-logs',
     name: 'Logs antigos do Windows',
     desc: 'Registos de instalacao e diagnostico que ja nao sao necessarios',
-    premium: true,
+    premium: false,
     admin: true,
     resolve: () => ({ dirs: dirs(['%WINDIR%\\Logs']), files: [] }),
   },
