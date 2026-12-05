@@ -312,7 +312,7 @@
     if (bootFinished) return;
     bootFinished = true;
 
-    const remaining = Math.max(0, 1200 - (performance.now() - bootStarted));
+    const remaining = Math.max(0, 7000 - (performance.now() - bootStarted));
     if (remaining) await new Promise((resolve) => setTimeout(resolve, remaining));
 
     document.body.classList.remove('is-booting');
@@ -380,7 +380,7 @@
   // Nunca deixar o ecra de arranque preso se um probe do sistema demorar.
   setTimeout(() => {
     finishBoot();
-  }, 6000);
+  }, 12000);
 
   setInterval(() => {
     refreshLicense();

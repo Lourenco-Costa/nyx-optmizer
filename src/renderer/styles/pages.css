@@ -87,11 +87,34 @@
 }
 
 .hero-actions {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
   margin-top: 24px;
+}
+
+.hero-actions::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 0;
+  width: 190px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.18);
+  filter: blur(20px);
+  opacity: 0.72;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.hero-actions #optimize {
+  position: relative;
+  z-index: 1;
 }
 
 .hero-note {
@@ -2407,19 +2430,26 @@
 
 .opt-gate {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
   z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 13px;
-  padding: 30px;
-  border-radius: inherit;
+  width: min(430px, calc(100vw - 48px), calc(100vh - 48px));
+  aspect-ratio: 1;
+  gap: 9px;
+  padding: 28px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
   background:
-    radial-gradient(420px 360px at 50% 38%, rgba(255, 255, 255, 0.09), transparent 72%),
+    radial-gradient(390px 330px at 50% 34%, rgba(255, 255, 255, 0.1), transparent 72%),
     #060606;
+  box-shadow: 0 35px 100px rgba(0, 0, 0, 0.58);
   text-align: center;
+  transform: translate(-50%, -50%);
   animation: nyx-gate-in 0.45s var(--ease) both;
   transition: opacity 0.32s ease, transform 0.32s var(--ease), filter 0.32s ease;
 }
@@ -2432,7 +2462,7 @@
 @keyframes nyx-gate-out {
   to {
     opacity: 0;
-    transform: scale(1.025);
+    transform: translate(-50%, -50%) scale(1.025);
     filter: blur(8px);
   }
 }
@@ -2441,9 +2471,9 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 154px;
-  height: 154px;
-  margin-bottom: 4px;
+  width: 126px;
+  height: 126px;
+  margin-bottom: 0;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 50%;
   background: radial-gradient(circle at 50% 42%, #242424, #090909 68%);
@@ -2462,12 +2492,23 @@
   animation: nyx-gate-spin 18s linear infinite;
 }
 
+.opt-gate-mark::after {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  z-index: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  filter: blur(24px);
+  pointer-events: none;
+}
+
 .opt-gate-mark img {
   position: relative;
   z-index: 1;
-  width: 92px;
-  height: 92px;
-  border-radius: 22px;
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
   object-fit: cover;
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
   transition: transform 0.35s var(--spring), box-shadow 0.35s ease;
@@ -2491,18 +2532,18 @@
 }
 
 .opt-gate-title {
-  margin-top: 4px;
-  font-size: clamp(24px, 3vw, 32px);
+  margin-top: 0;
+  font-size: clamp(22px, 2.4vw, 28px);
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1.05;
 }
 
 .opt-gate-text {
-  max-width: 360px;
+  max-width: 290px;
   color: rgba(255, 255, 255, 0.5);
-  font-size: 11.5px;
-  line-height: 1.6;
+  font-size: 10.5px;
+  line-height: 1.5;
 }
 
 .opt-gate-plan {
@@ -2532,11 +2573,11 @@
 @keyframes nyx-gate-in {
   from {
     opacity: 0;
-    transform: scale(0.985);
+    transform: translate(-50%, -50%) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translate(-50%, -50%) scale(1);
   }
 }
 
@@ -2557,19 +2598,34 @@
 }
 
 @media (max-width: 760px) {
+  .opt-gate {
+    width: min(360px, calc(100vw - 32px), calc(100vh - 32px));
+    gap: 7px;
+    padding: 22px;
+  }
+
   .opt-gate-mark {
-    width: 124px;
-    height: 124px;
+    width: 104px;
+    height: 104px;
   }
 
   .opt-gate-mark img {
-    width: 74px;
-    height: 74px;
-    border-radius: 18px;
+    width: 66px;
+    height: 66px;
+    border-radius: 16px;
   }
 
   .opt-gate-title {
-    font-size: 24px;
+    font-size: 21px;
+  }
+
+  .opt-gate-text {
+    max-width: 240px;
+    font-size: 10px;
+  }
+
+  .opt-gate-hint {
+    display: none;
   }
 }
 
