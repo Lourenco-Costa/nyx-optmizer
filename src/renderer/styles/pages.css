@@ -2155,14 +2155,10 @@
   background: rgba(255, 255, 255, 0.035);
 }
 
-.btn > * {
-  position: relative;
-  z-index: 1;
-}
-
-.plan-pill > *,
-.win-btn > *,
-.seg button > * {
+.btn > :not(.nyx-ripple),
+.plan-pill > :not(.nyx-ripple),
+.win-btn > :not(.nyx-ripple),
+.seg button > :not(.nyx-ripple) {
   position: relative;
   z-index: 1;
 }
