@@ -30,6 +30,8 @@
     statusText: document.getElementById('status-text'),
     statusDot: document.getElementById('status-dot'),
     statusMeta: document.getElementById('status-meta'),
+    nyxStatus: document.getElementById('nyx-status'),
+    nyxStatusValue: document.getElementById('nyx-status-value'),
   };
 
   let cleanup = null;
@@ -70,6 +72,38 @@
   function setStatus(text, tone) {
     if (el.statusText) el.statusText.textContent = text;
     if (el.statusDot) el.statusDot.classList.toggle('is-busy', tone === 'busy');
+  }
+
+  let updaterStatus = null;
+
+  function paintNyxStatus() {
+    if (!el.nyxStatus) return;
+
+    let state = 'online';
+    let label = 'ONLINE';
+    let detail = `Nyx ${state.info?.version || ''} ligado`;
+
+    if (!navigator.onLine) {
+      state = 'offline';
+      label = 'OFFLINE';
+      detail = 'Sem ligacao a Internet';
+    } else if (updaterStatus?.status === 'checking') {
+      state = 'checking';
+      label = 'A VERIFICAR';
+      detail = 'A procurar uma atualizacao';
+    } else if (updaterStatus?.status === 'downloading') {
+      state = 'updating';
+      label = 'A ATUALIZAR';
+      detail = `A descarregar a versao ${updaterStatus.updateVersion || 'nova'}`;
+    } else if (updaterStatus?.status === 'ready') {
+      state = 'ready';
+      label = 'UPDATE PRONTA';
+      detail = `Versao ${updaterStatus.updateVersion || 'nova'} pronta a instalar`;
+    }
+
+    el.nyxStatus.dataset.state = state;
+    el.nyxStatus.title = detail;
+    if (el.nyxStatusValue) el.nyxStatusValue.textContent = label;
   }
 
   /* ------------------------------------------------------------------ */
@@ -137,6 +171,8 @@
     el.rail.querySelectorAll('.rail-btn').forEach((button) => {
       button.classList.toggle('active', state.page === button.dataset.nav);
     });
+    document.getElementById('rail-license')?.classList.toggle('active', state.page === 'license');
+    document.getElementById('rail-settings')?.classList.toggle('active', state.page === 'settings');
 
     cancelAnimationFrame(tabGliderFrame);
     tabGliderFrame = requestAnimationFrame(() => positionTabGlider(animate));
@@ -334,9 +370,18 @@
     el.statusMeta.textContent = `NYX ${state.info.version || '1.0.0'}`;
     setStatus(state.info.isAdmin ? 'Administrador ativo' : 'Sistema pronto');
 
+    if (api.updater && api.updater.status) {
+      updaterStatus = await api.updater.status().catch(() => null);
+    }
+    paintNyxStatus();
+    window.addEventListener('online', paintNyxStatus);
+    window.addEventListener('offline', paintNyxStatus);
+
     let updateAnnounced = false;
     if (api.updater && api.updater.onEvent) {
       api.updater.onEvent((status) => {
+        updaterStatus = status;
+        paintNyxStatus();
         if (!status || status.status !== 'ready' || updateAnnounced) return;
         updateAnnounced = true;
         toast({

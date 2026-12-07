@@ -34,7 +34,7 @@
             <div class="ping-value"><span id="ping-value">--</span><span class="ping-unit">ms</span></div>
             <div class="ping-label" id="ping-label">Testa a resposta da tua ligacao.</div>
             <div class="latency-bars" id="bars">
-              ${INITIAL_BARS.map((height) => `<i style="--h:${height}%" class="${height > 55 ? 'hot' : ''}"></i>`).join('')}
+              ${INITIAL_BARS.map((height) => `<i style="--h:${height}%" class="${height > 84 ? 'hot' : ''}"></i>`).join('')}
             </div>
             <div class="ping-stats">
               <div class="ping-stat">Jitter <b id="ping-jitter">--</b></div>
@@ -109,7 +109,7 @@
           const sample = Number(list[index % list.length]);
           const base = Math.max(14, Math.min(82, Math.round(94 - sample * 0.9)));
           const height = Math.max(10, Math.min(94, base + wave[index]));
-          return `<i style="--h:${height}%" class="${height > 72 ? 'hot' : ''}"></i>`;
+          return `<i style="--h:${height}%" class="${height > 84 ? 'hot' : ''}"></i>`;
         }).join('');
       }
 
