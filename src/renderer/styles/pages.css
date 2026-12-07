@@ -1280,6 +1280,17 @@
   animation: nyx-fade-in 0.3s ease both;
 }
 
+.opt-panel.is-gated {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.985);
+  animation: none;
+}
+
+.opt-panel.is-live {
+  animation: nyx-panel-reveal 0.58s var(--ease) both;
+}
+
 .opt-panel {
   position: relative;
   display: grid;
@@ -1453,9 +1464,66 @@
   background: radial-gradient(circle at 50% 45%, #1d1d1d, #070707 68%);
 }
 
+.opt-trails {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.opt-trails path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.opt-trails path.is-cleaned {
+  stroke: rgba(255, 255, 255, 0.92);
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.6));
+  animation: nyx-trace-draw 0.95s var(--ease) forwards;
+}
+
+.opt-node {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  background: #080808;
+  color: transparent;
+  opacity: 0.5;
+  transform: translate(-50%, -50%) scale(0.6);
+  transition: opacity 0.3s ease, background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+.opt-node .ico {
+  width: 7px;
+  height: 7px;
+  stroke-width: 2.8;
+}
+
+.opt-node.is-cleaned {
+  border-color: var(--white);
+  background: var(--white);
+  color: var(--black);
+  opacity: 1;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.07), 0 0 18px rgba(255, 255, 255, 0.4);
+  animation: nyx-trace-node-pop 0.48s var(--spring) both;
+}
+
 .opt-dots {
   position: absolute;
   inset: 0;
+  z-index: 0;
   border-radius: 50%;
   background-image: radial-gradient(rgba(255, 255, 255, 0.55) 0.9px, transparent 0.9px);
   background-size: 6px 6px;
@@ -1467,6 +1535,7 @@
 .opt-ring {
   position: absolute;
   inset: 0;
+  z-index: 2;
   width: 100%;
   height: 100%;
   transform: rotate(-90deg);
@@ -1490,7 +1559,7 @@
 
 .opt-percent {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   color: var(--white);
   font-family: var(--mono);
   font-size: 44px;
@@ -2027,6 +2096,14 @@
   animation: nyx-page-enter 0.55s var(--ease) both;
 }
 
+.view[data-nav-dir="next"] > .page {
+  animation-name: nyx-page-next;
+}
+
+.view[data-nav-dir="prev"] > .page {
+  animation-name: nyx-page-prev;
+}
+
 @keyframes nyx-page-enter {
   from {
     opacity: 0;
@@ -2467,6 +2544,67 @@
   }
 }
 
+.opt-gate-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.07), transparent 64%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.opt-gate.is-running .opt-gate-field {
+  opacity: 1;
+}
+
+.opt-gate > :not(.opt-gate-field) {
+  position: relative;
+  z-index: 1;
+}
+
+.opt-gate-trails {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.opt-gate-trails path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.48);
+  stroke-width: 0.45;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.opt-gate.is-running .opt-gate-trails path {
+  animation: nyx-gate-trace 0.9s var(--ease) forwards;
+  animation-delay: var(--d, 0s);
+}
+
+.opt-gate-node {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 50%;
+  background: #070707;
+  opacity: 0.16;
+  transform: translate(-50%, -50%);
+}
+
+.opt-gate.is-running .opt-gate-node {
+  animation: nyx-gate-node 0.55s var(--ease) forwards;
+  animation-delay: var(--d, 0s);
+}
+
 .opt-gate-mark {
   position: relative;
   display: grid;
@@ -2512,6 +2650,24 @@
   object-fit: cover;
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
   transition: transform 0.35s var(--spring), box-shadow 0.35s ease;
+}
+
+.opt-gate.is-running .opt-gate-mark {
+  box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.05), 0 0 90px rgba(255, 255, 255, 0.2);
+}
+
+.opt-gate.is-running .opt-gate-mark img {
+  animation: nyx-spin 8s linear infinite;
+}
+
+.opt-gate.is-running .opt-gate-mark::before {
+  border-color: rgba(255, 255, 255, 0.3);
+  animation: nyx-gate-spin 4.5s linear infinite;
+}
+
+.opt-gate.is-running .opt-gate-mark::after {
+  background: rgba(255, 255, 255, 0.25);
+  animation: nyx-gate-aura 2.2s ease-in-out infinite;
 }
 
 .opt-gate-mark:hover img {
@@ -2594,6 +2750,60 @@
 @keyframes nyx-gate-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes nyx-gate-trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes nyx-gate-node {
+  0% {
+    opacity: 0.16;
+    background: #070707;
+    box-shadow: none;
+  }
+  55% {
+    opacity: 1;
+    background: var(--white);
+    box-shadow: 0 0 16px rgba(255, 255, 255, 0.75);
+  }
+  100% {
+    opacity: 0.82;
+    background: rgba(255, 255, 255, 0.82);
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+  }
+}
+
+@keyframes nyx-gate-aura {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes nyx-trace-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes nyx-trace-node-pop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  60% {
+    transform: translate(-50%, -50%) scale(1.24);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
   }
 }
 

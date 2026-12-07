@@ -30,17 +30,11 @@
     statusText: document.getElementById('status-text'),
     statusDot: document.getElementById('status-dot'),
     statusMeta: document.getElementById('status-meta'),
-    bootScreen: document.getElementById('boot-screen'),
-    bootTitle: document.getElementById('boot-title'),
-    bootText: document.getElementById('boot-text'),
-    bootHint: document.getElementById('boot-hint'),
   };
 
   let cleanup = null;
   let navMounted = false;
   let tabGliderFrame = 0;
-  let bootFinished = false;
-  const bootStarted = performance.now();
 
   /* ------------------------------------------------------------------ */
   /* Utilitarios expostos as paginas                                    */
@@ -115,9 +109,9 @@
           </button>`;
         }).join('') + '<span class="tab-glider" aria-hidden="true"></span>';
 
-      el.rail.innerHTML = NAV.map((item) => {
+      el.rail.innerHTML = NAV.map((item, index) => {
         const active = state.page === item.id;
-        return `<button class="rail-btn ${active ? 'active' : ''}" type="button"
+        return `<button class="rail-btn ${active ? 'active' : ''}" style="--i:${index}" type="button"
           data-nav="${item.id}" data-tip="${esc(item.label)}" aria-label="${esc(item.label)}">
           ${icon(item.icon)}
         </button>`;
@@ -211,6 +205,7 @@
     const page = OTZ.pages[id];
     if (!page) return;
 
+    const previousPage = state.page;
     if (typeof cleanup === 'function') {
       try {
         cleanup();
@@ -221,6 +216,15 @@
     cleanup = null;
 
     state.page = id;
+    const previousIndex = NAV.findIndex((item) => item.id === previousPage);
+    const nextIndex = NAV.findIndex((item) => item.id === id);
+    el.view.dataset.navDir =
+      previousIndex < 0 || nextIndex < 0 || previousIndex === nextIndex
+        ? 'none'
+        : nextIndex > previousIndex
+          ? 'next'
+          : 'prev';
+
     renderNav(true);
     document.title = `Nyx Optmizer · ${OTZ.i18n.t(page.title)}`;
 
@@ -308,29 +312,7 @@
   /* Arranque                                                           */
   /* ------------------------------------------------------------------ */
 
-  async function finishBoot() {
-    if (bootFinished) return;
-    bootFinished = true;
-
-    const remaining = Math.max(0, 7000 - (performance.now() - bootStarted));
-    if (remaining) await new Promise((resolve) => setTimeout(resolve, remaining));
-
-    document.body.classList.remove('is-booting');
-    const screen = el.bootScreen;
-    if (!screen) return;
-
-    screen.classList.add('is-leaving');
-    screen.setAttribute('aria-hidden', 'true');
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    screen.remove();
-    renderNav(true);
-  }
-
   async function boot() {
-    if (el.bootTitle) el.bootTitle.textContent = OTZ.i18n.t('A preparar tudo para si');
-    if (el.bootText) el.bootText.textContent = OTZ.i18n.t('A carregar licenca, tweaks e interface…');
-    if (el.bootHint) el.bootHint.textContent = OTZ.i18n.t('Um momento…');
-
     renderNav(false);
     document.fonts?.ready.then(() => positionTabGlider(false));
 
@@ -369,18 +351,9 @@
     await navigate('dashboard');
   }
 
-  boot()
-    .catch((error) => {
-      console.error('[nyx] falha no arranque:', error.message);
-    })
-    .finally(() => {
-      finishBoot();
-    });
-
-  // Nunca deixar o ecra de arranque preso se um probe do sistema demorar.
-  setTimeout(() => {
-    finishBoot();
-  }, 12000);
+  boot().catch((error) => {
+    console.error('[nyx] falha no arranque:', error.message);
+  });
 
   setInterval(() => {
     refreshLicense();

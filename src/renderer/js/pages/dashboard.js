@@ -333,6 +333,20 @@
         optimizeRoot.innerHTML = `
           <div class="opt-overlay">
             <div class="opt-gate" id="opt-gate">
+              <div class="opt-gate-field" aria-hidden="true">
+                <svg class="opt-gate-trails" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <path pathLength="100" style="--d:.05s" d="M50 50 C50 37 50 25 50 15" />
+                  <path pathLength="100" style="--d:.2s" d="M50 50 C60 43 70 35 78 30" />
+                  <path pathLength="100" style="--d:.35s" d="M50 50 C40 43 30 35 22 30" />
+                  <path pathLength="100" style="--d:.5s" d="M50 50 C60 58 71 67 79 73" />
+                  <path pathLength="100" style="--d:.65s" d="M50 50 C40 58 29 67 21 73" />
+                </svg>
+                <span class="opt-gate-node" style="--x:50%;--y:15%;--d:.55s"></span>
+                <span class="opt-gate-node" style="--x:78%;--y:30%;--d:.7s"></span>
+                <span class="opt-gate-node" style="--x:22%;--y:30%;--d:.85s"></span>
+                <span class="opt-gate-node" style="--x:79%;--y:73%;--d:1s"></span>
+                <span class="opt-gate-node" style="--x:21%;--y:73%;--d:1.15s"></span>
+              </div>
               <button class="opt-gate-mark" id="opt-start" type="button" aria-label="Iniciar otimizacao Nyx">
                 <span class="opt-gate-ring"></span>
                 <img src="../../assets/icon-256.png" alt="Nyx Optmizer" width="92" height="92" />
@@ -345,7 +359,7 @@
               <button class="btn btn-ghost btn-sm" id="opt-cancel" type="button">Agora nao</button>
             </div>
 
-            <div class="opt-panel" role="dialog" aria-modal="true" aria-label="Otimizacao Nyx">
+            <div class="opt-panel is-gated" role="dialog" aria-modal="true" aria-label="Otimizacao Nyx">
               <button class="opt-close" id="opt-close" type="button" aria-label="Fechar" hidden>${icon('x')}</button>
 
               <div class="opt-steps">
@@ -378,10 +392,22 @@
               <div class="opt-core">
                 <div class="opt-orb">
                   <div class="opt-dots"></div>
+                  <svg class="opt-trails" viewBox="0 0 200 200" aria-hidden="true">
+                    <path data-trace="0" pathLength="100" d="M100 100 C100 74 100 42 100 18" />
+                    <path data-trace="1" pathLength="100" d="M100 100 C126 92 158 82 178 75" />
+                    <path data-trace="2" pathLength="100" d="M100 100 C120 122 138 148 148 166" />
+                    <path data-trace="3" pathLength="100" d="M100 100 C80 122 62 148 52 166" />
+                    <path data-trace="4" pathLength="100" d="M100 100 C74 92 42 82 22 75" />
+                  </svg>
                   <svg class="opt-ring" viewBox="0 0 200 200">
                     <circle class="track" cx="100" cy="100" r="94" pathLength="100" />
                     <circle class="value" id="opt-ring" cx="100" cy="100" r="94" pathLength="100" />
                   </svg>
+                  <span class="opt-node" data-trace-node="0" style="left:50%;top:9%">${icon('check')}</span>
+                  <span class="opt-node" data-trace-node="1" style="left:89%;top:37.5%">${icon('check')}</span>
+                  <span class="opt-node" data-trace-node="2" style="left:74%;top:83%">${icon('check')}</span>
+                  <span class="opt-node" data-trace-node="3" style="left:26%;top:83%">${icon('check')}</span>
+                  <span class="opt-node" data-trace-node="4" style="left:11%;top:37.5%">${icon('check')}</span>
                   <div class="opt-percent"><span id="opt-percent">0</span><small>%</small></div>
                 </div>
                 <div class="opt-phase" id="opt-phase">${phases[0]}</div>
@@ -428,6 +454,7 @@
         `;
 
         const overlay = optimizeRoot.querySelector('.opt-overlay');
+        const panel = optimizeRoot.querySelector('.opt-panel');
         const gate = optimizeRoot.querySelector('#opt-gate');
         const startBtn = optimizeRoot.querySelector('#opt-start');
         const cancelBtn = optimizeRoot.querySelector('#opt-cancel');
@@ -441,11 +468,14 @@
         const percentEl = optimizeRoot.querySelector('#opt-percent');
         const ring = optimizeRoot.querySelector('#opt-ring');
         const stepNodes = [...optimizeRoot.querySelectorAll('.opt-step')];
+        const trailPaths = [...optimizeRoot.querySelectorAll('[data-trace]')];
+        const traceNodes = [...optimizeRoot.querySelectorAll('[data-trace-node]')];
 
         let current = 0;
         let progress = 0;
         let progressTimer = null;
         let stepTimer = null;
+        let gateTimer = null;
         let closed = false;
         let started = false;
 
@@ -455,16 +485,23 @@
           ring.style.strokeDasharray = `${progress} 100`;
         }
 
+        function markTrace(index) {
+          trailPaths[index]?.classList.add('is-cleaned');
+          traceNodes[index]?.classList.add('is-cleaned');
+        }
+
         function setStep(index, status) {
           const node = stepNodes[index];
           if (!node) return;
           node.classList.remove('is-active', 'is-done', 'is-failed');
           if (status) node.classList.add(`is-${status}`);
+          if (status === 'done') markTrace(index);
         }
 
         function close() {
           if (closed) return;
           closed = true;
+          clearTimeout(gateTimer);
           clearInterval(progressTimer);
           clearInterval(stepTimer);
           document.removeEventListener('keydown', onKey);
@@ -485,30 +522,39 @@
         function startOptimization() {
           if (started || closed) return;
           started = true;
-          gate?.classList.add('is-leaving');
-          setTimeout(() => gate?.remove(), 360);
+          startBtn.disabled = true;
+          gate?.classList.add('is-running');
+          setStatus('A preparar a otimizacao', 'busy');
 
-          setStatus('A otimizar o sistema', 'busy');
-          setProgress(0);
-          setStep(0, 'active');
+          gateTimer = setTimeout(() => {
+            if (closed) return;
+            gate?.classList.add('is-leaving');
+            panel?.classList.remove('is-gated');
+            panel?.classList.add('is-live');
+            setTimeout(() => gate?.remove(), 380);
 
-          const began = performance.now();
-          progressTimer = setInterval(() => {
-            const t = Math.min(1, (performance.now() - began) / 6200);
-            const eased = 1 - (1 - t) ** 3;
-            setProgress(Math.min(92, eased * 92));
-            if (t >= 1) clearInterval(progressTimer);
-          }, 70);
+            setStatus('A otimizar o sistema', 'busy');
+            setProgress(0);
+            setStep(0, 'active');
 
-          stepTimer = setInterval(() => {
-            if (current >= 3) return;
-            setStep(current, 'done');
-            current += 1;
-            setStep(current, 'active');
-            phaseEl.textContent = phases[current];
-          }, 950);
+            const began = performance.now();
+            progressTimer = setInterval(() => {
+              const t = Math.min(1, (performance.now() - began) / 6200);
+              const eased = 1 - (1 - t) ** 3;
+              setProgress(Math.min(92, eased * 92));
+              if (t >= 1) clearInterval(progressTimer);
+            }, 70);
 
-          runOptimization();
+            stepTimer = setInterval(() => {
+              if (current >= 3) return;
+              setStep(current, 'done');
+              current += 1;
+              setStep(current, 'active');
+              phaseEl.textContent = phases[current];
+            }, 950);
+
+            runOptimization();
+          }, 2300);
         }
 
         document.addEventListener('keydown', onKey);
@@ -553,9 +599,10 @@
             return;
           }
 
-          stepNodes.forEach((node) => {
+          stepNodes.forEach((node, index) => {
             node.classList.remove('is-active', 'is-failed');
             node.classList.add('is-done');
+            markTrace(index);
           });
           phaseEl.textContent = 'Otimizacao concluida';
           setProgress(100);
