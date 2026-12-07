@@ -334,15 +334,4 @@ svg {
   animation: nyx-spin 0.9s linear infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-delay: 0s !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-delay: 0s !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+/* A interface mantem o seu movimento mesmo quando as animacoes do Windows estao desligadas. */
