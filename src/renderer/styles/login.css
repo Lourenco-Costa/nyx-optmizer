@@ -9,7 +9,9 @@
   z-index: 20;
   display: grid;
   grid-template-rows: 52px minmax(0, 1fr) 44px;
-  background: var(--void);
+  background: radial-gradient(120% 90% at 50% 0%, #0c0c0c, #000 62%), var(--void);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   overflow: hidden;
   animation: login-in 620ms var(--ease) both;
   transition: opacity 620ms var(--ease), visibility 0s linear 700ms;
@@ -370,9 +372,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: 44px;
+  height: 48px;
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.022);
   transition: border-color var(--fast) var(--ease-soft), background var(--fast) var(--ease-soft),
     box-shadow var(--fast) var(--ease-soft);
@@ -386,7 +388,7 @@
 
 .login-ico {
   position: absolute;
-  left: 13px;
+  left: 17px;
   width: 15px;
   height: 15px;
   fill: none;
@@ -405,7 +407,7 @@
 .login-input-wrap input {
   width: 100%;
   height: 100%;
-  padding: 0 14px 0 39px;
+  padding: 0 18px 0 44px;
   font-size: 13px;
   color: var(--ink);
   letter-spacing: 0.005em;
@@ -418,10 +420,10 @@
 .login-reveal {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-right: 5px;
-  border-radius: var(--r-xs);
+  width: 36px;
+  height: 36px;
+  margin-right: 6px;
+  border-radius: 50%;
   color: var(--text-4);
   transition: color var(--fast) var(--ease-soft), background var(--fast) var(--ease-soft);
 }
@@ -457,8 +459,9 @@
 
 .login-error.is-visible {
   max-height: 64px;
-  padding-left: 10px;
+  padding: 2px 12px;
   border-left: 2px solid var(--ink);
+  border-radius: 4px 12px 12px 4px;
   opacity: 1;
 }
 
@@ -470,11 +473,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  height: 46px;
+  height: 50px;
   margin-top: 2px;
-  padding: 0 16px;
+  padding: 0 22px;
   border: 1px solid var(--paper);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-pill);
+  box-shadow: 0 14px 44px -20px rgba(255, 255, 255, 0.9);
   background: var(--paper);
   color: var(--paper-ink);
   font-size: 13px;
@@ -580,9 +584,9 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 11px 12px;
+  padding: 11px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: 18px;
   text-align: left;
   transition: border-color var(--fast) var(--ease-soft), background var(--fast) var(--ease-soft),
     opacity var(--fast) var(--ease-soft);
@@ -601,10 +605,10 @@
 .login-free-mark {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-xs);
+  border-radius: 12px;
   color: var(--ink);
 }
 

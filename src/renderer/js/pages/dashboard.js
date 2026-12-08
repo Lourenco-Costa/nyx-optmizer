@@ -346,11 +346,11 @@
                 <span class="opt-gate-node" style="--x:22%;--y:30%;--d:.85s"></span>
                 <span class="opt-gate-node" style="--x:79%;--y:73%;--d:1s"></span>
                 <span class="opt-gate-node" style="--x:21%;--y:73%;--d:1.15s"></span>
+                <button class="opt-gate-mark" id="opt-start" type="button" aria-label="Iniciar otimizacao Nyx">
+                  <span class="opt-gate-ring"></span>
+                  <img src="../../assets/icon-256.png" alt="Nyx Optmizer" width="92" height="92" />
+                </button>
               </div>
-              <button class="opt-gate-mark" id="opt-start" type="button" aria-label="Iniciar otimizacao Nyx">
-                <span class="opt-gate-ring"></span>
-                <img src="../../assets/icon-256.png" alt="Nyx Optmizer" width="92" height="92" />
-              </button>
               <span class="opt-kicker">Nyx smart optimization</span>
               <h3 class="opt-gate-title">Pronto para elevar o teu PC?</h3>
               <p class="opt-gate-text">Toca no icone Nyx para analisar o sistema, limpar o que sobra e aplicar os ajustes recomendados.</p>

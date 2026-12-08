@@ -11,6 +11,9 @@
   const native = window.otzNative;
 
   if (native) {
+    /* Janela Electron: o fundo fica transparente para revelar os cantos
+       arredondados da propria janela. */
+    document.documentElement.classList.add('is-electron');
     OTZ.api = native;
     OTZ.isMock = false;
     return;

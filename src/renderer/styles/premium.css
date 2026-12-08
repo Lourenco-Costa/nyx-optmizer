@@ -19,8 +19,8 @@
   content: "";
   position: absolute;
   top: 0;
-  left: 12px;
-  right: 12px;
+  left: 26px;
+  right: 26px;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
   pointer-events: none;
@@ -91,18 +91,6 @@
   box-shadow: 0 12px 32px -18px rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(0, 0, 0, 0.1);
 }
 
-.rail-btn.active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 2px;
-  height: 16px;
-  margin-top: -8px;
-  background: var(--ink);
-  opacity: 0;
-}
-
 /* ------------------------------------------------------------------ */
 /* Hero — brilho e vinheta                                             */
 /* ------------------------------------------------------------------ */
@@ -112,7 +100,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 60% 40%, rgba(0, 0, 0, 0.05), transparent 60%);
+  background: radial-gradient(circle at 58% 42%, rgba(255, 255, 255, 0.07), transparent 62%);
 }
 
 .score-orb::after {
@@ -121,12 +109,12 @@
   inset: 10px;
   border-radius: 50%;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.9), transparent 42%);
-  opacity: 0.55;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), transparent 44%);
+  opacity: 0.8;
 }
 
 .hero-kicker i {
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12), 0 0 14px rgba(255, 255, 255, 0.7);
 }
 
 /* ------------------------------------------------------------------ */
