@@ -7,7 +7,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const invoke = (channel, payload) => ipcRenderer.invoke(channel, payload);
+const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
 
 contextBridge.exposeInMainWorld('otzNative', {
   app: {
