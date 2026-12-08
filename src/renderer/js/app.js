@@ -32,6 +32,7 @@
     statusMeta: document.getElementById('status-meta'),
     nyxStatus: document.getElementById('nyx-status'),
     nyxStatusValue: document.getElementById('nyx-status-value'),
+    crumb: document.getElementById('crumb'),
   };
 
   let cleanup = null;
@@ -148,7 +149,9 @@
         const active = state.page === item.id;
         return `<button class="rail-btn ${active ? 'active' : ''}" style="--i:${index}" type="button"
           data-nav="${item.id}" data-tip="${esc(item.label)}" aria-label="${esc(item.label)}">
-          ${icon(item.icon)}
+          <span class="rail-ico">${icon(item.icon)}</span>
+          <span class="rail-label">${esc(item.label)}</span>
+          <span class="rail-index">${String(index + 1).padStart(2, '0')}</span>
         </button>`;
       }).join('');
       navMounted = true;
@@ -264,6 +267,7 @@
 
     renderNav(true);
     document.title = `Nyx Optmizer · ${OTZ.i18n.t(page.title)}`;
+    if (el.crumb) el.crumb.textContent = `NYX / ${OTZ.i18n.t(page.title)}`;
 
     const wrapper = document.createElement('div');
     wrapper.className = 'page';

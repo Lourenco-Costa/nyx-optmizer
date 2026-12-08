@@ -251,7 +251,7 @@
 
   window.OTZ.api = {
     app: {
-      info: async () => ({ name: 'Nyx Optmizer', version: '1.3.2', electron: 'preview', chrome: 'Chromium', node: '-', isAdmin: false, dev: true }),
+      info: async () => ({ name: 'Nyx Optmizer', version: '1.4.0', electron: 'preview', chrome: 'Chromium', node: '-', isAdmin: false, dev: true }),
       openPath: async () => true,
       openExternal: async () => true,
     },
