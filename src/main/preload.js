@@ -25,6 +25,12 @@ contextBridge.exposeInMainWorld('otzNative', {
       return () => ipcRenderer.removeListener('window:maximized', listener);
     },
   },
+  auth: {
+    status: () => invoke('auth:status'),
+    login: (identifier, password) => invoke('auth:login', identifier, password),
+    guest: () => invoke('auth:guest'),
+    logout: () => invoke('auth:logout'),
+  },
   stats: () => invoke('stats:get'),
   tweaks: {
     list: () => invoke('tweaks:list'),

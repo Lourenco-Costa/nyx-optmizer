@@ -13,8 +13,122 @@
     <link rel="stylesheet" href="styles/components.css" />
     <link rel="stylesheet" href="styles/pages.css" />
     <link rel="stylesheet" href="styles/premium.css" />
+    <link rel="stylesheet" href="styles/login.css" />
   </head>
   <body>
+    <section class="login-screen" id="login-screen" aria-labelledby="login-title">
+      <div class="login-atmosphere" aria-hidden="true">
+        <span class="login-glow login-glow-a"></span>
+        <span class="login-glow login-glow-b"></span>
+        <span class="login-grid"></span>
+      </div>
+
+      <header class="login-topbar">
+        <div class="login-topbar-brand">
+          <span class="login-live-dot" aria-hidden="true"></span>
+          <span>NYX ACCESS</span>
+          <span class="login-topbar-sep"></span>
+          <span class="login-topbar-muted">SECURE LOCAL</span>
+        </div>
+        <div class="login-window-controls">
+          <button class="win-btn" id="login-min" type="button" aria-label="Minimizar">
+            <svg viewBox="0 0 12 12"><path d="M2.4 6h7.2" /></svg>
+          </button>
+          <button class="win-btn" id="login-max" type="button" aria-label="Maximizar">
+            <svg viewBox="0 0 12 12"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1.2" /></svg>
+          </button>
+          <button class="win-btn win-close" id="login-close" type="button" aria-label="Fechar">
+            <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="login-layout">
+        <section class="login-intro">
+          <div class="login-mark-wrap" aria-hidden="true">
+            <span class="login-mark-halo"></span>
+            <span class="login-mark-ring login-mark-ring-a"></span>
+            <span class="login-mark-ring login-mark-ring-b"></span>
+            <span class="login-mark-core">
+              <img src="../../assets/icon-256.png" alt="" width="96" height="96" />
+            </span>
+          </div>
+          <span class="login-kicker">Nyx Optmizer · acesso privado</span>
+          <h1 class="login-headline" id="login-title">O teu PC.<br /><em>Outro nível.</em></h1>
+          <p class="login-lead">
+            Entra na tua conta para desbloquear tweaks avançados, limpeza profunda e uma experiência sem ruído.
+          </p>
+          <div class="login-proof">
+            <span><i></i>Sessão local</span>
+            <span><i></i>Sem telemetria</span>
+            <span><i></i>Windows tuned</span>
+          </div>
+        </section>
+
+        <section class="login-panel">
+          <div class="login-card">
+            <div class="login-card-head">
+              <span class="login-eyebrow">Bem-vindo de volta</span>
+              <h2>Entrar na Nyx</h2>
+              <p>Usa a conta que recebeste para aceder ao plano completo.</p>
+            </div>
+
+            <form class="login-form" id="login-form" novalidate>
+              <label class="login-field" for="login-identifier">
+                <span>Email ou utilizador</span>
+                <span class="login-input-wrap">
+                  <svg class="login-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4" /><path d="M5.4 20c.5-3.8 3-5.8 6.6-5.8s6.1 2 6.6 5.8" /></svg>
+                  <input id="login-identifier" name="identifier" type="text" autocomplete="username" spellcheck="false" placeholder="louremscosta@gmail.com" />
+                </span>
+              </label>
+
+              <label class="login-field" for="login-password">
+                <span>Palavra-passe</span>
+                <span class="login-input-wrap">
+                  <svg class="login-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.4" y="10" width="15.2" height="10.2" rx="2.4" /><path d="M8 10V7.4a4 4 0 0 1 8 0V10" /></svg>
+                  <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" />
+                  <button class="login-reveal" id="login-reveal" type="button" aria-label="Mostrar palavra-passe" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12s3.3-5.2 9.2-5.2S21.2 12 21.2 12s-3.3 5.2-9.2 5.2S2.8 12 2.8 12z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                  </button>
+                </span>
+              </label>
+
+              <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
+
+              <button class="login-submit" id="login-submit" type="submit">
+                <span class="login-submit-label">Entrar</span>
+                <svg class="login-submit-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M14 7.6l4.5 4.4-4.5 4.4" /></svg>
+                <span class="login-spinner" aria-hidden="true"></span>
+              </button>
+            </form>
+
+            <div class="login-or"><span>ou</span></div>
+
+            <button class="login-free" id="login-free" type="button">
+              <span class="login-free-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3.2l1.8 5.1 5.1 1.8-5.1 1.8L12 17l-1.8-5.1L5.1 10l5.1-1.8z" /><path d="M18.2 15.3l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" /></svg>
+              </span>
+              <span class="login-free-copy">
+                <b>Entrar no modo Free</b>
+                <small>Apenas recursos gratuitos, sem conta.</small>
+              </span>
+              <svg class="login-free-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13.6 7.5 18.5 12l-4.9 4.5" /></svg>
+            </button>
+
+            <p class="login-note">As credenciais são verificadas neste computador. Nenhum dado sai da app.</p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="login-footer">
+        <span>NYX OPTMIZER</span>
+        <span class="login-footer-line"></span>
+        <span>1.3.2</span>
+        <span class="login-footer-spacer"></span>
+        <span>LOCAL AUTH · WINDOWS</span>
+      </footer>
+    </section>
+
     <div class="app">
       <aside class="rail" aria-label="Navegacao Nyx">
         <div class="rail-brand">
@@ -91,6 +205,7 @@
     <script src="js/pages/cleaner.js"></script>
     <script src="js/pages/license.js"></script>
     <script src="js/pages/settings.js"></script>
+    <script src="js/login.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>

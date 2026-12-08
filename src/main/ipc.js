@@ -11,6 +11,7 @@ const stats = require('./services/stats');
 const cleaner = require('./services/cleaner');
 const tweaks = require('./services/tweaks');
 const license = require('./services/license');
+const auth = require('./services/auth');
 const system = require('./services/system');
 const network = require('./services/network');
 const links = require('./services/links');
@@ -22,14 +23,85 @@ const updater = require('./services/updater');
  */
 function currentStatus() {
   const base = license.status();
+  const account = auth.status();
   const grant = links.betaGrant();
-  const betaAccess = base.canUseBeta || grant.active;
+
+  if (!account) {
+    return {
+      ...base,
+      authenticated: false,
+      account: null,
+      licensed: false,
+      plan: null,
+      planLabel: null,
+      beta: false,
+      owner: false,
+      canUseBeta: false,
+      key: null,
+      expiresAt: null,
+      perpetual: false,
+      singleUse: false,
+      daysLeft: null,
+      durationDays: null,
+      expired: null,
+      betaAccess: false,
+      betaSource: null,
+      discordBeta: grant,
+      canUsePremium: false,
+      trial: { ...base.trial, active: false },
+    };
+  }
+
+  if (account.tier === 'owner' || account.tier === 'staff' || account.tier === 'pro') {
+    const owner = account.tier === 'owner';
+    const staff = account.tier === 'staff';
+    return {
+      ...base,
+      authenticated: true,
+      account,
+      licensed: true,
+      plan: owner ? 'OWNER' : staff ? 'STAFF' : 'PRO',
+      planLabel: owner ? 'Owner' : staff ? 'Staff' : 'Pro',
+      beta: owner || staff,
+      owner,
+      canUseBeta: owner || staff,
+      key: null,
+      expiresAt: null,
+      perpetual: true,
+      singleUse: false,
+      daysLeft: null,
+      durationDays: null,
+      expired: null,
+      betaAccess: owner || staff || grant.active,
+      betaSource: owner || staff ? 'account' : grant.active ? 'discord' : null,
+      discordBeta: grant,
+      canUsePremium: true,
+      trial: { ...base.trial, active: false },
+    };
+  }
 
   return {
     ...base,
-    betaAccess,
-    betaSource: base.canUseBeta ? (base.owner ? 'owner' : 'key') : grant.active ? 'discord' : null,
+    authenticated: true,
+    account,
+    licensed: false,
+    plan: null,
+    planLabel: null,
+    beta: false,
+    owner: false,
+    canUseBeta: false,
+    key: null,
+    expiresAt: null,
+    perpetual: false,
+    singleUse: false,
+    daysLeft: null,
+    durationDays: null,
+    expired: null,
+    betaAccess: false,
+    betaSource: null,
     discordBeta: grant,
+    canUsePremium: false,
+    trial: { ...base.trial, active: false },
   };
 }
 
@@ -186,7 +258,7 @@ function registerIpc(getWindow) {
   ipcMain.handle('cleaner:targets', () => cleaner.listTargets());
 
   ipcMain.handle('cleaner:scan', async (_event, ids) => {
-    const status = license.status();
+    const status = currentStatus();
     const result = await cleaner.scan(ids);
     return {
       ...result,
@@ -196,7 +268,7 @@ function registerIpc(getWindow) {
   });
 
   ipcMain.handle('cleaner:clean', async (_event, ids) => {
-    const status = license.status();
+    const status = currentStatus();
     const selected = cleaner.listTargets().filter((t) => !ids || ids.includes(t.id));
     const blocked = selected.filter((t) => t.premium && !status.canUsePremium);
     const allowed = selected.filter((t) => status.canUsePremium || !t.premium).map((t) => t.id);
@@ -217,6 +289,24 @@ function registerIpc(getWindow) {
     };
   });
 
+  /* ---------------- conta ---------------- */
+  ipcMain.handle('auth:status', () => ({ ok: true, user: auth.status() }));
+  ipcMain.handle('auth:login', (_event, identifier, password) => {
+    const result = auth.login(identifier, password);
+    if (result.ok && result.user.tier !== 'free') premiumEnforcementDone = false;
+    return result;
+  });
+  ipcMain.handle('auth:guest', () => {
+    const result = auth.enterFree();
+    schedulePremiumEnforcement();
+    return result;
+  });
+  ipcMain.handle('auth:logout', () => {
+    auth.logout();
+    schedulePremiumEnforcement();
+    return { ok: true };
+  });
+
   /* ---------------- licenca ---------------- */
   ipcMain.handle('license:status', () => {
     const status = currentStatus();
@@ -225,6 +315,13 @@ function registerIpc(getWindow) {
     return status;
   });
   ipcMain.handle('license:activate', (_event, key) => {
+    const account = auth.status();
+    if (!account || account.tier === 'free') {
+      return {
+        ok: false,
+        message: 'O modo Free inclui apenas os recursos gratuitos. Entra com uma conta Pro para usar uma licenca.',
+      };
+    }
     const result = license.activate(key);
     if (result.ok) result.status = currentStatus();
     return result;
@@ -238,7 +335,7 @@ function registerIpc(getWindow) {
   ipcMain.handle('links:status', () => ({ ok: true, providers: links.status() }));
 
   ipcMain.handle('links:configure', (_event, provider, payload) => {
-    const status = license.status();
+    const status = currentStatus();
     if (!status.owner) {
       return { ok: false, code: 'OWNER', message: 'So a chave Owner pode configurar as apps OAuth.' };
     }
@@ -246,7 +343,7 @@ function registerIpc(getWindow) {
   });
 
   ipcMain.handle('links:configure-access', (_event, payload) => {
-    if (!license.status().owner) {
+    if (!currentStatus().owner) {
       return { ok: false, code: 'OWNER', message: 'So a chave Owner pode definir o servidor e o cargo de acesso beta.' };
     }
     return links.configureAccess(payload);

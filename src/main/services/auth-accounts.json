@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "accounts": [
+    {
+      "id": "owner-santos",
+      "login": "louremscosta@gmail.com",
+      "email": "louremscosta@gmail.com",
+      "name": "Santos",
+      "role": "owner",
+      "salt": "42a5d409d5265538ccdcf52161efc8ea",
+      "hash": "7b4b9a5dc510e502e89ba7bb3011f0b67aa114df0e22936bc2668ed35252ad928e69466c6832aa49e05975f5a3c82f3c0bd938eaeb96ecb531a26f483aa87983"
+    },
+    {
+      "id": "moderador-01",
+      "login": "moderador01",
+      "name": "Moderador 01",
+      "role": "staff",
+      "salt": "02b5b32735c8029dc3e02b6ae1b26c2e",
+      "hash": "4dea8152630afb3caf27bd1127ac6bb143ad17421b1b2891e3228d05af0b647ee2f69ca44f0a328dda015f40623fc4907242bc3fd03919220efccf3288bdac50"
+    },
+    {
+      "id": "staff-01",
+      "login": "staff01",
+      "name": "Staff 01",
+      "role": "staff",
+      "salt": "0198fb2e4ac1e3b2096417a45aaf0697",
+      "hash": "fb60041e6def99974601e022d08e01482ea279233aa93ff3c23782a7fa13f05e330fe279a2f7b1554ee4c40750252dd5b6e790cf5e19170368e5c3bab30ad7a0"
+    },
+    {
+      "id": "moderador-02",
+      "login": "moderador02",
+      "name": "Moderador 02",
+      "role": "staff",
+      "salt": "bbbe8fb056d10f46bec13d3460bdbae3",
+      "hash": "892323e4259148dcc5e6521c5bbe8ab939c49004a358ae9599af099c960b79a420e2d09ad7c1e85fb9c20ff3682fd8ba1eac0cb77b3f57853f151457fe39463d"
+    },
+    {
+      "id": "staff-02",
+      "login": "staff02",
+      "name": "Staff 02",
+      "role": "staff",
+      "salt": "f20bacdb7695471b07567f255f671a6f",
+      "hash": "bf258620785e83c0e6bfcd521a54af4de37b96d87d8ef20ce713dc98588f7f3639c87924706a4a9f0a31aa8718e831fec79464d466c74b57aadfc6bdbfa0afeb"
+    }
+  ]
+}

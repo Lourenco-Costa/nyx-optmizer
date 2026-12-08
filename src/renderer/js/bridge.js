@@ -91,8 +91,74 @@
   };
 
   const linksAccess = { guildId: '', roleId: '' };
+  let mockSession = null;
 
   const clone = (value) => JSON.parse(JSON.stringify(value));
+
+  function setMockAccount(user) {
+    mockSession = user;
+    if (user.tier === 'owner') {
+      licenseState = {
+        ...licenseState,
+        licensed: true,
+        plan: 'OWNER',
+        planLabel: 'Owner',
+        beta: true,
+        owner: true,
+        canUseBeta: true,
+        key: null,
+        expiresAt: null,
+        perpetual: true,
+        singleUse: false,
+        daysLeft: null,
+        durationDays: null,
+        expired: null,
+        canUsePremium: true,
+        trial: { ...licenseState.trial, active: false },
+      };
+      return;
+    }
+    if (user.tier === 'staff' || user.tier === 'pro') {
+      const staff = user.tier === 'staff';
+      licenseState = {
+        ...licenseState,
+        licensed: true,
+        plan: staff ? 'STAFF' : 'PRO',
+        planLabel: staff ? 'Staff' : 'Pro',
+        beta: staff,
+        owner: false,
+        canUseBeta: staff,
+        key: null,
+        expiresAt: null,
+        perpetual: true,
+        singleUse: false,
+        daysLeft: null,
+        durationDays: null,
+        expired: null,
+        canUsePremium: true,
+        trial: { ...licenseState.trial, active: false },
+      };
+      return;
+    }
+    licenseState = {
+      ...licenseState,
+      licensed: false,
+      plan: null,
+      planLabel: null,
+      beta: false,
+      owner: false,
+      canUseBeta: false,
+      key: null,
+      expiresAt: null,
+      perpetual: false,
+      singleUse: false,
+      daysLeft: null,
+      durationDays: null,
+      expired: null,
+      canUsePremium: false,
+      trial: { ...licenseState.trial, active: false },
+    };
+  }
 
   function discordBeta() {
     const grant = linksState.discord.grant;
@@ -185,11 +251,57 @@
 
   window.OTZ.api = {
     app: {
-      info: async () => ({ name: 'Nyx Optmizer', version: '1.2.2', electron: 'preview', chrome: 'Chromium', node: '-', isAdmin: false, dev: true }),
+      info: async () => ({ name: 'Nyx Optmizer', version: '1.3.2', electron: 'preview', chrome: 'Chromium', node: '-', isAdmin: false, dev: true }),
       openPath: async () => true,
       openExternal: async () => true,
     },
     window: { minimize() {}, toggleMaximize: async () => false, close() {}, onMaximized: () => () => {} },
+    auth: {
+      status: async () => ({ ok: true, user: mockSession }),
+      login: async (identifier, password) => {
+        await wait(520);
+        const login = String(identifier || '').trim().toLowerCase();
+        if (!login || !String(password || '')) {
+          return { ok: false, message: 'Preenche o utilizador e a palavra-passe.' };
+        }
+        const owner = login === 'louremscosta@gmail.com';
+        const staff = !owner && (login.includes('moderador') || login.includes('staff'));
+        const name = owner ? 'Santos' : staff ? (login.includes('moderador') ? 'Moderador' : 'Staff') : 'Arna';
+        const user = {
+          id: owner ? 'owner-santos' : staff ? 'preview-staff' : 'preview-pro',
+          name,
+          login,
+          role: owner ? 'owner' : staff ? 'staff' : 'pro',
+          tier: owner ? 'owner' : staff ? 'staff' : 'pro',
+          planLabel: owner ? 'Owner' : staff ? 'Staff' : 'Pro',
+          guest: false,
+          initials: name.slice(0, 2).toUpperCase(),
+          startedAt: new Date().toISOString(),
+        };
+        setMockAccount(user);
+        return { ok: true, user };
+      },
+      guest: async () => {
+        await wait(360);
+        const user = {
+          id: 'free-guest',
+          name: 'Convidado',
+          login: 'free',
+          role: 'free',
+          tier: 'free',
+          planLabel: 'Free',
+          guest: true,
+          initials: 'FR',
+          startedAt: new Date().toISOString(),
+        };
+        setMockAccount(user);
+        return { ok: true, user };
+      },
+      logout: async () => {
+        mockSession = null;
+        return { ok: true };
+      },
+    },
     stats,
     tweaks: {
       list: async () => {
@@ -273,8 +385,10 @@
         const active = Boolean(grant && grant.active);
         return {
           ...licenseState,
+          authenticated: Boolean(mockSession),
+          account: mockSession,
           betaAccess: licenseState.canUseBeta || active,
-          betaSource: licenseState.canUseBeta ? (licenseState.owner ? 'owner' : 'key') : active ? 'discord' : null,
+          betaSource: licenseState.canUseBeta ? (licenseState.owner ? 'account' : 'key') : active ? 'discord' : null,
           discordBeta: grant,
         };
       },

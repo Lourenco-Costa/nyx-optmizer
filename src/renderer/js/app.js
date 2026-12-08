@@ -18,7 +18,7 @@
     { id: 'cleaner', label: 'Cleanup', icon: 'broom' },
   ];
 
-  const state = { info: null, license: null, page: null, activity: [] };
+  const state = { info: null, license: null, account: null, page: null, activity: [] };
 
   const el = {
     tabs: document.getElementById('tabs'),
@@ -37,6 +37,7 @@
   let cleanup = null;
   let navMounted = false;
   let tabGliderFrame = 0;
+  let licenseTimer = 0;
 
   /* ------------------------------------------------------------------ */
   /* Utilitarios expostos as paginas                                    */
@@ -392,15 +393,25 @@
       });
     }
 
-    await refreshLicense();
-    await navigate('dashboard');
+    async function startSession(user) {
+      state.account = user || null;
+      await refreshLicense();
+      await navigate('dashboard');
+      if (!licenseTimer) {
+        licenseTimer = window.setInterval(() => {
+          refreshLicense();
+        }, 60000);
+      }
+    }
+
+    if (OTZ.login && typeof OTZ.login.mount === 'function') {
+      OTZ.login.mount({ onSuccess: startSession });
+    } else {
+      throw new Error('ecra de login indisponivel');
+    }
   }
 
   boot().catch((error) => {
     console.error('[nyx] falha no arranque:', error.message);
   });
-
-  setInterval(() => {
-    refreshLicense();
-  }, 60000);
 })();

@@ -13,6 +13,7 @@
       const { api, state, navigate, refreshLicense } = ctx;
       const info = state.info || (await api.app.info());
       const license = (await refreshLicense()) || state.license;
+      const account = state.account || (license && license.account) || null;
       const updaterState = api.updater && api.updater.status
         ? await api.updater.status().catch(() => null)
         : null;
@@ -43,6 +44,15 @@
               <span class="eyebrow">Sistema</span>
             </div>
             <div class="settings-list">
+              <div class="setting-row">
+                <span class="icon-box">${icon('user')}</span>
+                <div class="setting-body">
+                  <div class="setting-title">Conta</div>
+                  <div class="setting-desc">${account ? `${esc(account.name)} · Sessao ${esc(account.planLabel || 'Free')}` : 'Sessao nao iniciada'}</div>
+                </div>
+                <button class="btn btn-sm setting-action" id="logout" type="button">Sair</button>
+              </div>
+
               <div class="setting-row">
                 <span class="icon-box">${icon('shield')}</span>
                 <div class="setting-body">
@@ -131,6 +141,11 @@
           </aside>
         </div>
       `;
+
+      root.querySelector('#logout').addEventListener('click', async () => {
+        await api.auth.logout();
+        window.location.reload();
+      });
 
       root.querySelector('#elevate').addEventListener('click', async () => {
         if (info.isAdmin) return;

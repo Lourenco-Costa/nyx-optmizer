@@ -19,6 +19,8 @@
       }
 
       const trial = license.trial || {};
+      const account = license.account || state.account || null;
+      const accountAccess = Boolean(account && (account.tier === 'owner' || account.tier === 'pro'));
       const trialMinutes = Math.max(0, Number(trial.minutesLeft) || 0);
       const percent = license.licensed
         ? license.perpetual
@@ -26,11 +28,13 @@
           : Math.max(4, Math.round(((license.daysLeft || 0) / (license.durationDays || 365)) * 100))
         : Math.max(0, Math.round((trialMinutes / (trial.totalMinutes || 120)) * 100));
 
-      const expiryLabel = license.perpetual
-        ? 'Chave permanente.'
-        : license.expiresAt
-          ? `Valida ate ${license.expiresAt.slice(0, 10)} (${license.daysLeft} dias).`
-          : '';
+      const expiryLabel = accountAccess
+        ? 'Sessao de conta ativa.'
+        : license.perpetual
+          ? 'Chave permanente.'
+          : license.expiresAt
+            ? `Valida ate ${license.expiresAt.slice(0, 10)} (${license.daysLeft} dias).`
+            : '';
 
       const title = license.licensed
         ? `Nyx ${license.planLabel}`
@@ -42,7 +46,9 @@
               ? 'Avaliacao Nyx'
               : 'Plano gratuito';
 
-      const description = license.licensed
+      const description = accountAccess
+        ? `Acesso completo atraves da conta ${account.name}. Todos os tweaks e limpezas avancadas estao desbloqueados.`
+        : license.licensed
         ? `Todos os tweaks e limpezas avancadas estao desbloqueados neste PC. ${expiryLabel}`
         : license.betaAccess
           ? 'O acesso experimental esta ativo neste PC. Mantem o teu acesso para continuares a receber funcoes novas.'
@@ -54,6 +60,7 @@
 
       const badges = [];
       if (license.licensed) badges.push(`<span class="chip">${esc(license.planLabel || 'PRO')}</span>`);
+      if (accountAccess) badges.push('<span class="chip">CONTA</span>');
       if (license.singleUse) badges.push('<span class="chip">1 USO</span>');
       if (license.betaAccess) badges.push('<span class="chip">EXPERIMENTAL</span>');
       if (trial.active && !license.licensed) badges.push('<span class="chip">TRIAL</span>');
@@ -77,7 +84,7 @@
             <div class="license-badges">${badges.join('')}</div>
             <div class="license-bar"><i style="--p:${percent}%"></i></div>
             <div class="license-meta">
-              <span>${license.licensed ? `CHAVE ${esc(license.key || '')}` : trial.active ? `${fmtTrial(trial)} DE ${trial.totalHours || 2}H` : 'Plano gratuito'}</span>
+              <span>${accountAccess ? `CONTA ${esc(account.name).toUpperCase()}` : license.licensed ? `CHAVE ${esc(license.key || '')}` : trial.active ? `${fmtTrial(trial)} DE ${trial.totalHours || 2}H` : 'Plano gratuito'}</span>
               <span>ID ${esc(license.machineId || '—')}</span>
             </div>
           </section>
@@ -96,7 +103,7 @@
             </div>
             <div class="key-hint" id="key-hint">Validacao offline — a chave fica apenas neste PC.</div>
             ${
-              license.licensed
+              license.licensed && !accountAccess
                 ? '<button class="btn btn-ghost btn-sm" id="deactivate" type="button" style="margin-top:10px;align-self:flex-start">Desativar licenca deste PC</button>'
                 : ''
             }
