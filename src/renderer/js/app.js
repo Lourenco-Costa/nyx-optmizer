@@ -408,6 +408,28 @@
       }
     }
 
+    /* Sessao guardada: entra direto, sem passar pelo ecra de login. */
+    let saved = null;
+    if (api.auth && api.auth.status) {
+      try {
+        const current = await api.auth.status();
+        saved = current && current.ok ? current.user : null;
+      } catch {
+        saved = null;
+      }
+    }
+
+    if (saved) {
+      const screen = document.getElementById('login-screen');
+      if (screen) {
+        screen.classList.add('is-leaving');
+        screen.hidden = true;
+      }
+      document.body.classList.add('is-authenticated');
+      await startSession(saved);
+      return;
+    }
+
     if (OTZ.login && typeof OTZ.login.mount === 'function') {
       OTZ.login.mount({ onSuccess: startSession });
     } else {

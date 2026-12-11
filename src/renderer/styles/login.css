@@ -447,6 +447,80 @@
   color: var(--ink);
 }
 
+/* Manter sessao ------------------------------------------------------ */
+
+.login-remember {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  padding: 2px 4px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.login-remember input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.login-remember-box {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  transition: background var(--fast) var(--ease-soft), border-color var(--fast) var(--ease-soft),
+    box-shadow var(--fast) var(--ease-soft);
+}
+
+.login-remember-box svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: var(--paper-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity var(--fast) var(--ease-soft), transform var(--fast) var(--ease);
+}
+
+.login-remember:hover .login-remember-box {
+  border-color: var(--line-max);
+}
+
+.login-remember input:checked + .login-remember-box {
+  border-color: var(--paper);
+  background: var(--paper);
+}
+
+.login-remember input:checked + .login-remember-box svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.login-remember input:focus-visible + .login-remember-box {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+}
+
+.login-remember-text {
+  font-size: 11.5px;
+  color: var(--text-3);
+  transition: color var(--fast) var(--ease-soft);
+}
+
+.login-remember:hover .login-remember-text {
+  color: var(--ink);
+}
+
 .login-error {
   max-height: 0;
   overflow: hidden;

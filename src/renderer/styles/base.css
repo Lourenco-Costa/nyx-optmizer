@@ -138,6 +138,14 @@ input {
   outline: none;
 }
 
+/* O campo que envolve o input mostra o foco com a propria borda. Sem isto,
+   o contorno global desenha um retangulo dentro das pilulas. */
+.field input:focus-visible,
+.search input:focus-visible,
+.login-input-wrap input:focus-visible {
+  outline: none;
+}
+
 img {
   display: block;
   max-width: 100%;

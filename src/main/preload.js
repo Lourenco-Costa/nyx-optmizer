@@ -27,7 +27,7 @@ contextBridge.exposeInMainWorld('otzNative', {
   },
   auth: {
     status: () => invoke('auth:status'),
-    login: (identifier, password) => invoke('auth:login', identifier, password),
+    login: (identifier, password, remember) => invoke('auth:login', identifier, password, remember),
     guest: () => invoke('auth:guest'),
     logout: () => invoke('auth:logout'),
   },

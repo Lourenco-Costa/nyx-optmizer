@@ -254,14 +254,27 @@
 
   window.OTZ.api = {
     app: {
-      info: async () => ({ name: 'Nyx Optmizer', version: '1.4.0', electron: 'preview', chrome: 'Chromium', node: '-', isAdmin: false, dev: true }),
+      info: async () => ({ name: 'Nyx Optmizer', version: '1.4.1', electron: 'preview', chrome: 'Chromium', node: '-', isAdmin: false, dev: true }),
       openPath: async () => true,
       openExternal: async () => true,
     },
     window: { minimize() {}, toggleMaximize: async () => false, close() {}, onMaximized: () => () => {} },
     auth: {
-      status: async () => ({ ok: true, user: mockSession }),
-      login: async (identifier, password) => {
+      status: async () => {
+        if (!mockSession) {
+          try {
+            const saved = JSON.parse(window.localStorage.getItem('nyx.remembered') || 'null');
+            if (saved && saved.login) {
+              setMockAccount(saved);
+              mockSession = { ...saved, remembered: true };
+            }
+          } catch {
+            /* sem sessao guardada */
+          }
+        }
+        return { ok: true, user: mockSession };
+      },
+      login: async (identifier, password, remember) => {
         await wait(520);
         const login = String(identifier || '').trim().toLowerCase();
         if (!login || !String(password || '')) {
@@ -282,6 +295,12 @@
           startedAt: new Date().toISOString(),
         };
         setMockAccount(user);
+        try {
+          if (remember) window.localStorage.setItem('nyx.remembered', JSON.stringify(user));
+          else window.localStorage.removeItem('nyx.remembered');
+        } catch {
+          /* pre-visualizacao sem armazenamento */
+        }
         return { ok: true, user };
       },
       guest: async () => {
@@ -298,10 +317,20 @@
           startedAt: new Date().toISOString(),
         };
         setMockAccount(user);
+        try {
+          window.localStorage.removeItem('nyx.remembered');
+        } catch {
+          /* pre-visualizacao sem armazenamento */
+        }
         return { ok: true, user };
       },
       logout: async () => {
         mockSession = null;
+        try {
+          window.localStorage.removeItem('nyx.remembered');
+        } catch {
+          /* pre-visualizacao sem armazenamento */
+        }
         return { ok: true };
       },
     },

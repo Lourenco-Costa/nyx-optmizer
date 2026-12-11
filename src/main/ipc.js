@@ -291,8 +291,8 @@ function registerIpc(getWindow) {
 
   /* ---------------- conta ---------------- */
   ipcMain.handle('auth:status', () => ({ ok: true, user: auth.status() }));
-  ipcMain.handle('auth:login', (_event, identifier, password) => {
-    const result = auth.login(identifier, password);
+  ipcMain.handle('auth:login', (_event, identifier, password, remember) => {
+    const result = auth.login(identifier, password, remember);
     if (result.ok && result.user.tier !== 'free') premiumEnforcementDone = false;
     return result;
   });

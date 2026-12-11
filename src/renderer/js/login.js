@@ -15,6 +15,7 @@
     const submitLabel = submit?.querySelector('.login-submit-label');
     const free = document.getElementById('login-free');
     const reveal = document.getElementById('login-reveal');
+    const remember = document.getElementById('login-remember');
 
     if (!screen || !form || !identifier || !password || !submit || !free) return;
 
@@ -113,7 +114,7 @@
         if (!api.auth || !api.auth.login) {
           throw new Error('Modulo de autenticacao indisponivel.');
         }
-        const result = await api.auth.login(login, secret);
+        const result = await api.auth.login(login, secret, Boolean(remember && remember.checked));
         if (!result || !result.ok) {
           setBusy(false);
           showError((result && result.message) || 'Conta ou palavra-passe incorreta.');

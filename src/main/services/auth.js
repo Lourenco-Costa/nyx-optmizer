@@ -4,11 +4,15 @@
  * Autenticacao local do Nyx.
  *
  * As contas sao guardadas como hashes scrypt; a palavra-passe nunca fica
- * em texto no projeto. A sessao vive apenas enquanto a app esta aberta,
- * por isso o ecra de login aparece em cada arranque.
+ * em texto no projeto. A sessao vive enquanto a app esta aberta. Com a
+ * opcao "manter sessao", fica um token em <userData>/session.json e o
+ * utilizador entra direto no arranque seguinte.
  */
 
+const fs = require('fs');
+const path = require('path');
 const crypto = require('crypto');
+const { app } = require('electron');
 const accountFile = require('./auth-accounts.json');
 
 const ACCOUNTS = Array.isArray(accountFile.accounts) ? accountFile.accounts : [];
@@ -18,7 +22,53 @@ const DUMMY_SALT = 'nyx-login-dummy-salt-2026';
 const DUMMY_HASH = crypto.scryptSync('nyx-invalid-password', DUMMY_SALT, 64);
 
 let session = null;
+let sessionPath = null;
 const attempts = new Map();
+
+function file() {
+  if (!sessionPath) sessionPath = path.join(app.getPath('userData'), 'session.json');
+  return sessionPath;
+}
+
+function readRemembered() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file(), 'utf8'));
+    if (!parsed || !parsed.accountId || !parsed.token) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeRemembered(entry) {
+  try {
+    fs.mkdirSync(path.dirname(file()), { recursive: true });
+    fs.writeFileSync(
+      file(),
+      JSON.stringify(
+        {
+          accountId: entry.id,
+          login: entry.login,
+          token: crypto.randomBytes(24).toString('hex'),
+          savedAt: new Date().toISOString(),
+        },
+        null,
+        2
+      )
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clearRemembered() {
+  try {
+    fs.rmSync(file(), { force: true });
+  } catch {
+    /* sem ficheiro: nada a limpar */
+  }
+}
 
 function normalize(value) {
   return String(value || '').trim().toLowerCase();
@@ -76,6 +126,7 @@ function publicSession(value) {
     tier: value.tier,
     planLabel: value.planLabel,
     guest: Boolean(value.guest),
+    remembered: Boolean(value.remembered),
     initials: value.initials,
     startedAt: value.startedAt,
   };
@@ -104,7 +155,7 @@ function createSession(entry) {
   return publicSession(session);
 }
 
-function login(identifier, password) {
+function login(identifier, password, remember) {
   const key = normalize(identifier);
   if (!key || !String(password || '')) {
     return { ok: false, message: 'Preenche o utilizador e a palavra-passe.' };
@@ -124,10 +175,13 @@ function login(identifier, password) {
   }
 
   clearFailures(key);
+  if (remember) writeRemembered(entry);
+  else clearRemembered();
   return { ok: true, user: createSession(entry) };
 }
 
 function enterFree() {
+  clearRemembered();
   session = {
     id: 'free-guest',
     name: 'Convidado',
@@ -143,11 +197,20 @@ function enterFree() {
 }
 
 function status() {
+  if (!session) {
+    const saved = readRemembered();
+    const entry = saved && ACCOUNTS.find((account) => account.id === saved.accountId);
+    if (entry) {
+      createSession(entry);
+      if (session) session.remembered = true;
+    }
+  }
   return publicSession(session);
 }
 
 function logout() {
   session = null;
+  clearRemembered();
   return { ok: true };
 }
 
